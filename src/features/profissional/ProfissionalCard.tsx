@@ -13,7 +13,10 @@ export function ProfissionalCard({ profissional, onPress }: Props) {
   const { nome, iniciais, bairroNome, verificado, precoBase, avaliacao, indicacoes } = profissional;
 
   return (
-    <Pressable style={estilos.cartao} onPress={onPress} accessibilityRole="button">
+    <Pressable
+      style={({ pressed }) => (pressed ? estilos.cartaoPressionado : estilos.cartao)}
+      onPress={onPress}
+      accessibilityRole="button">
       <View style={estilos.topo}>
         <View style={estilos.avatar}>
           <Text style={estilos.iniciais}>{iniciais}</Text>
@@ -71,14 +74,20 @@ export function ProfissionalCard({ profissional, onPress }: Props) {
   );
 }
 
+const cartao = {
+  gap: espaco.x3,
+  padding: espaco.x4,
+  backgroundColor: cor.painel,
+  borderWidth: 1,
+  borderColor: cor.bordaCampo,
+  borderRadius: raio.cartao,
+} as const;
+
 const estilos = StyleSheet.create({
-  cartao: {
-    gap: espaco.x3,
-    padding: espaco.x4,
-    backgroundColor: cor.painel,
-    borderWidth: 1,
-    borderColor: cor.bordaCampo,
-    borderRadius: raio.cartao,
+  cartao,
+  cartaoPressionado: {
+    ...cartao,
+    borderColor: cor.petroleo,
   },
   topo: {
     flexDirection: 'row',

@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 
-import { cor, espaco, tipografia } from '@/design-system/tokens';
+import { alvoToque, cor, espaco, tipografia } from '@/design-system/tokens';
 
 export default function TabsLayout() {
   return (
@@ -13,6 +13,9 @@ export default function TabsLayout() {
         tabBarStyle: {
           backgroundColor: cor.painel,
           borderTopColor: cor.bordaCampo,
+        },
+        tabBarItemStyle: {
+          minHeight: alvoToque,
         },
         tabBarLabelStyle: {
           ...tipografia.apoio,

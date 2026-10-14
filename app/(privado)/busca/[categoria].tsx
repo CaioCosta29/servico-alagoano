@@ -5,7 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Chip } from '@/design-system/Chip';
-import { cor, espaco, tipografia } from '@/design-system/tokens';
+import { alvoToque, cor, espaco, raio, tipografia } from '@/design-system/tokens';
 import { ProfissionalCard } from '@/features/profissional/ProfissionalCard';
 import { bairros } from '@/mocks/bairros';
 import { acharCategoria } from '@/mocks/categorias';
@@ -33,7 +33,7 @@ export default function Busca() {
       <View style={[estilos.cabecalho, { paddingTop: margens.top + espaco.x2 }]}>
         <View style={estilos.titulo}>
           <Pressable
-            style={estilos.voltar}
+            style={({ pressed }) => (pressed ? estilos.voltarPressionado : estilos.voltar)}
             onPress={() => router.back()}
             accessibilityRole="button"
             accessibilityLabel="Voltar">
@@ -86,6 +86,14 @@ export default function Busca() {
   );
 }
 
+const voltar = {
+  minWidth: alvoToque,
+  minHeight: alvoToque,
+  alignItems: 'center',
+  justifyContent: 'center',
+  borderRadius: raio.medio,
+} as const;
+
 const estilos = StyleSheet.create({
   tela: {
     flex: 1,
@@ -103,11 +111,10 @@ const estilos = StyleSheet.create({
     gap: espaco.x2,
     paddingHorizontal: espaco.x3,
   },
-  voltar: {
-    width: espaco.x12,
-    height: espaco.x12,
-    alignItems: 'center',
-    justifyContent: 'center',
+  voltar,
+  voltarPressionado: {
+    ...voltar,
+    backgroundColor: cor.areia,
   },
   nomeCategoria: {
     ...tipografia.subtitulo,

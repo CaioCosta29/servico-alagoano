@@ -1,12 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Link, router } from 'expo-router';
+import { router } from 'expo-router';
 import { useForm } from 'react-hook-form';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Botao } from '@/design-system/Botao';
 import { CampoTexto } from '@/design-system/CampoTexto';
 import { FundoAutenticacao } from '@/features/autenticacao/FundoAutenticacao';
-import { cor, espaco, tipografia } from '@/design-system/tokens';
+import { alvoToque, cor, espaco, raio, tipografia } from '@/design-system/tokens';
 import { useSessao } from '@/features/autenticacao/SessaoContext';
 import { loginSchema, LoginSchema } from '@/features/autenticacao/schema';
 
@@ -54,14 +54,27 @@ export default function Login() {
       <Botao titulo="Entrar" onPress={handleSubmit(onSubmit)} desabilitado={isSubmitting} />
 
       <View style={estilos.rodape}>
-        <Text style={estilos.textoRodape}>Ainda não tem conta? </Text>
-        <Link href="/cadastro" style={estilos.link}>
-          Criar conta
-        </Link>
+        <Text style={estilos.textoRodape}>Ainda não tem conta?</Text>
+
+        <Pressable
+          style={({ pressed }) => (pressed ? estilos.linkPressionado : estilos.link)}
+          onPress={() => router.push('/cadastro')}
+          accessibilityRole="link">
+          <Text style={estilos.textoLink}>Criar conta</Text>
+        </Pressable>
       </View>
     </FundoAutenticacao>
   );
 }
+
+const link = {
+  minHeight: alvoToque,
+  minWidth: alvoToque,
+  alignItems: 'center',
+  justifyContent: 'center',
+  paddingHorizontal: espaco.x3,
+  borderRadius: raio.medio,
+} as const;
 
 const estilos = StyleSheet.create({
   titulo: {
@@ -79,15 +92,20 @@ const estilos = StyleSheet.create({
     flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: espaco.x8,
+    gap: espaco.x1,
+    marginTop: espaco.x6,
   },
   textoRodape: {
     ...tipografia.corpo,
     color: cor.cinza,
   },
-  link: {
-    ...tipografia.rotulo,
-    fontSize: tipografia.corpo.fontSize,
+  link,
+  linkPressionado: {
+    ...link,
+    backgroundColor: cor.areia,
+  },
+  textoLink: {
+    ...tipografia.botao,
     color: cor.petroleo,
   },
 });

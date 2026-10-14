@@ -1,9 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Link } from 'expo-router';
+import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { cor, espaco, raio, tipografia } from '@/design-system/tokens';
+import { alvoToque, cor, espaco, raio, tipografia } from '@/design-system/tokens';
 import { categorias } from '@/mocks/categorias';
 
 export default function Inicio() {
@@ -17,7 +17,9 @@ export default function Inicio() {
           <Text style={estilos.pergunta}>Qual serviço você precisa?</Text>
         </View>
 
-        <Pressable style={estilos.busca} accessibilityRole="search">
+        <Pressable
+          style={({ pressed }) => (pressed ? estilos.buscaPressionada : estilos.busca)}
+          accessibilityRole="search">
           <Ionicons name="search" size={espaco.x5} color={cor.cinza} />
           <Text style={estilos.textoBusca}>Buscar serviço ou bairro</Text>
         </Pressable>
@@ -30,22 +32,50 @@ export default function Inicio() {
 
         <View style={estilos.grade}>
           {categorias.map((categoria) => (
-            <Link key={categoria.id} href={`/busca/${categoria.slug}`} asChild>
-              <Pressable style={estilos.cartao} accessibilityRole="button">
-                <Ionicons
-                  name={categoria.icone as keyof typeof Ionicons.glyphMap}
-                  size={espaco.x6}
-                  color={cor.petroleo}
-                />
-                <Text style={estilos.nomeCategoria}>{categoria.nome}</Text>
-              </Pressable>
-            </Link>
+            <Pressable
+              key={categoria.id}
+              style={({ pressed }) => (pressed ? estilos.cartaoPressionado : estilos.cartao)}
+              onPress={() => router.push(`/busca/${categoria.slug}`)}
+              accessibilityRole="button"
+              accessibilityLabel={categoria.nome}>
+              <Ionicons
+                name={categoria.icone as keyof typeof Ionicons.glyphMap}
+                size={espaco.x6}
+                color={cor.petroleo}
+              />
+              <Text style={estilos.nomeCategoria}>{categoria.nome}</Text>
+            </Pressable>
           ))}
         </View>
       </ScrollView>
     </View>
   );
 }
+
+const busca = {
+  flexDirection: 'row',
+  alignItems: 'center',
+  gap: espaco.x3,
+  minHeight: alvoToque,
+  paddingHorizontal: espaco.x4,
+  backgroundColor: cor.painel,
+  borderWidth: 1,
+  borderColor: cor.bordaCampo,
+  borderRadius: raio.medio,
+} as const;
+
+const cartao = {
+  flexGrow: 1,
+  flexBasis: '45%',
+  justifyContent: 'space-between',
+  gap: espaco.x3,
+  minHeight: espaco.x24,
+  padding: espaco.x4,
+  backgroundColor: cor.painel,
+  borderWidth: 1,
+  borderColor: cor.bordaCampo,
+  borderRadius: raio.cartao,
+} as const;
 
 const estilos = StyleSheet.create({
   tela: {
@@ -69,16 +99,10 @@ const estilos = StyleSheet.create({
     fontWeight: '700',
     color: cor.grafite,
   },
-  busca: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: espaco.x3,
-    minHeight: espaco.x12,
-    paddingHorizontal: espaco.x4,
-    backgroundColor: cor.painel,
-    borderWidth: 1,
-    borderColor: cor.bordaCampo,
-    borderRadius: raio.medio,
+  busca,
+  buscaPressionada: {
+    ...busca,
+    borderColor: cor.petroleo,
   },
   textoBusca: {
     ...tipografia.corpo,
@@ -101,17 +125,10 @@ const estilos = StyleSheet.create({
     flexWrap: 'wrap',
     gap: espaco.x3,
   },
-  cartao: {
-    flexGrow: 1,
-    flexBasis: '45%',
-    justifyContent: 'space-between',
-    gap: espaco.x3,
-    minHeight: espaco.x24,
-    padding: espaco.x4,
-    backgroundColor: cor.painel,
-    borderWidth: 1,
-    borderColor: cor.bordaCampo,
-    borderRadius: raio.cartao,
+  cartao,
+  cartaoPressionado: {
+    ...cartao,
+    borderColor: cor.petroleo,
   },
   nomeCategoria: {
     ...tipografia.corpo,

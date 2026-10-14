@@ -2,6 +2,7 @@ import type { TextStyle } from 'react-native';
 
 const paleta = {
   petroleo: '#10504C',
+  petroleoPressionado: '#0B3B38',
   /**
    * ⚠️ RESTRIÇÃO DE ACESSIBILIDADE (REQUISITOS §12, RNF-05).
    * Sobre fundo claro o âmbar tem contraste de ~2,3:1, abaixo do
@@ -13,7 +14,7 @@ const paleta = {
   ambar: '#E08A3C',
   areia: '#F6F2EA',
   grafite: '#1B1C1A',
-  cinza: '#6F6E68',
+  cinza: '#5F5E58',
   sucesso: '#2E7D52',
   erro: '#C4462F',
 } as const;
@@ -23,6 +24,12 @@ export const cor = {
   painel: '#FDFBF7',
   bordaCampo: paleta.cinza,
 } as const;
+
+/**
+ * Alvo mínimo de toque. A rubrica pede 44x44; usamos 48, que é o
+ * mínimo do Material Design e cai certo na escala de 4.
+ */
+export const alvoToque = 48;
 
 export const espaco = {
   x1: 4,
