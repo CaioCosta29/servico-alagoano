@@ -10,7 +10,16 @@ type Props = {
 };
 
 export function ProfissionalCard({ profissional, onPress }: Props) {
-  const { nome, iniciais, bairroNome, verificado, precoBase, avaliacao, indicacoes } = profissional;
+  const {
+    nome,
+    iniciais,
+    categoriaNome,
+    bairroNome,
+    verificado,
+    precoBase,
+    avaliacao,
+    indicacoes,
+  } = profissional;
 
   return (
     <Pressable
@@ -34,7 +43,7 @@ export function ProfissionalCard({ profissional, onPress }: Props) {
           </View>
 
           <Text style={estilos.subtitulo}>
-            Eletricista · {bairroNome}
+            {categoriaNome} · {bairroNome}
           </Text>
 
           {avaliacao ? (

@@ -41,7 +41,7 @@ export default function Busca() {
   const [resultado, setResultado] = useState<Resultado | null>(null);
 
   const bairro = bairros.find((item) => item.id === bairroSelecionado);
-  const chave = `${bairro?.nome ?? ''}#${tentativa}`;
+  const chave = `${slug}|${bairro?.nome ?? ''}#${tentativa}`;
 
   // Carregando é derivado: vale enquanto o resultado em mãos não for
   // o da consulta atual. Evita setState síncrono dentro do efeito.
@@ -50,11 +50,11 @@ export default function Busca() {
   const itens = resultado?.chave === chave ? resultado.itens : [];
 
   useEffect(() => {
-    if (!bairro) return;
+    if (!bairro || !categoria) return;
 
     let ativo = true;
 
-    buscarProfissionais(bairro.nome)
+    buscarProfissionais(categoria.slug, bairro.nome)
       .then((lista) => {
         if (ativo) setResultado({ chave, itens: lista, erro: null });
       })
@@ -71,7 +71,7 @@ export default function Busca() {
     return () => {
       ativo = false;
     };
-  }, [bairro, chave]);
+  }, [bairro, categoria, chave]);
 
   const tentarNovamente = () => setTentativa((valor) => valor + 1);
 

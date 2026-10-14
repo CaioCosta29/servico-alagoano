@@ -27,6 +27,7 @@ export type Profissional = {
   nome: string;
   iniciais: string;
   categoriaSlug: string;
+  categoriaNome: string;
   bairroNome: string;
   verificado: boolean;
   precoBase: number;
