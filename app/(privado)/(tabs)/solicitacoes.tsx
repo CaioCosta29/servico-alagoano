@@ -1,12 +1,61 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { cor, espaco, tipografia } from '@/design-system/tokens';
+import { Badge, type TomBadge } from '@/design-system/Badge';
+import { cor, espaco, raio, tipografia } from '@/design-system/tokens';
+import { solicitacoes } from '@/mocks/solicitacoes';
+import type { StatusSolicitacao } from '@/types';
+
+const rotuloStatus: Record<StatusSolicitacao, string> = {
+  AGUARDANDO: 'Aguardando resposta',
+  ACEITA: 'Aceita',
+  RECUSADA: 'Recusada',
+  EXPIRADA: 'Expirada',
+};
+
+const tomStatus: Record<StatusSolicitacao, TomBadge> = {
+  AGUARDANDO: 'aguardando',
+  ACEITA: 'sucesso',
+  RECUSADA: 'erro',
+  EXPIRADA: 'neutro',
+};
 
 export default function Solicitacoes() {
+  const margens = useSafeAreaInsets();
+
   return (
     <View style={estilos.tela}>
-      <Text style={estilos.titulo}>Solicitações</Text>
-      <Text style={estilos.apoio}>Você ainda não enviou nenhuma solicitação.</Text>
+      <View style={[estilos.cabecalho, { paddingTop: margens.top + espaco.x6 }]}>
+        <Text style={estilos.titulo}>Solicitações</Text>
+      </View>
+
+      <FlatList
+        data={solicitacoes}
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={estilos.lista}
+        ItemSeparatorComponent={() => <View style={estilos.separador} />}
+        ListEmptyComponent={
+          <View style={estilos.vazio}>
+            <Text style={estilos.vazioTitulo}>Nenhuma solicitação ainda</Text>
+            <Text style={estilos.vazioApoio}>
+              Quando você enviar um pedido a um profissional, ele aparece aqui.
+            </Text>
+          </View>
+        }
+        showsVerticalScrollIndicator={false}
+        renderItem={({ item }) => (
+          <View style={estilos.item}>
+            <View style={estilos.identificacao}>
+              <Text style={estilos.nome}>{item.profissionalNome}</Text>
+              <Text style={estilos.detalhe}>
+                {item.categoriaNome} · {item.data}
+              </Text>
+            </View>
+
+            <Badge rotulo={rotuloStatus[item.status]} tom={tomStatus[item.status]} />
+          </View>
+        )}
+      />
     </View>
   );
 }
@@ -14,17 +63,57 @@ export default function Solicitacoes() {
 const estilos = StyleSheet.create({
   tela: {
     flex: 1,
+    backgroundColor: cor.areia,
+  },
+  cabecalho: {
+    paddingHorizontal: espaco.x5,
+    paddingBottom: espaco.x4,
+  },
+  titulo: {
+    ...tipografia.subtitulo,
+    fontWeight: '700',
+    color: cor.grafite,
+  },
+  lista: {
+    flexGrow: 1,
+    paddingHorizontal: espaco.x5,
+    paddingBottom: espaco.x8,
+  },
+  separador: {
+    height: espaco.x3,
+  },
+  item: {
+    gap: espaco.x3,
+    padding: espaco.x4,
+    backgroundColor: cor.painel,
+    borderWidth: 1,
+    borderColor: cor.bordaCampo,
+    borderRadius: raio.cartao,
+  },
+  identificacao: {
+    gap: espaco.x1,
+  },
+  nome: {
+    ...tipografia.destaque,
+    color: cor.grafite,
+  },
+  detalhe: {
+    ...tipografia.rotulo,
+    fontWeight: '400',
+    color: cor.cinza,
+  },
+  vazio: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     gap: espaco.x2,
     paddingHorizontal: espaco.x6,
-    backgroundColor: cor.areia,
   },
-  titulo: {
-    ...tipografia.subtitulo,
+  vazioTitulo: {
+    ...tipografia.destaque,
     color: cor.grafite,
   },
-  apoio: {
+  vazioApoio: {
     ...tipografia.corpo,
     color: cor.cinza,
     textAlign: 'center',

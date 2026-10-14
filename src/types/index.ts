@@ -33,3 +33,19 @@ export type Profissional = {
   avaliacao?: Avaliacao;
   indicacoes?: number;
 };
+
+export type Usuario = {
+  nome: string;
+  email: string;
+  iniciais: string;
+};
+
+export type StatusSolicitacao = 'AGUARDANDO' | 'ACEITA' | 'RECUSADA' | 'EXPIRADA';
+
+export type Solicitacao = {
+  id: string;
+  profissionalNome: string;
+  categoriaNome: string;
+  data: string;
+  status: StatusSolicitacao;
+};

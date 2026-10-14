@@ -20,6 +20,14 @@ export default function Cadastro() {
   });
 
   // Mock: cria a conta e já entra. Trocar pela chamada à API na AV2.
+  const voltarParaLogin = () => {
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
+    router.replace('/login');
+  };
+
   const onSubmit = (data: CadastroSchema) => {
     console.log(data);
     entrar();
@@ -27,7 +35,7 @@ export default function Cadastro() {
   };
 
   return (
-    <FundoAutenticacao>
+    <FundoAutenticacao aoVoltar={voltarParaLogin}>
       <Text style={estilos.titulo}>Criar conta</Text>
       <Text style={estilos.subtitulo}>
         Leva menos de um minuto. Depois você decide se também quer oferecer serviços.

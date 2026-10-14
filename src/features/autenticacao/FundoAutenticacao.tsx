@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -11,13 +12,22 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { cor, espaco, gradienteAutenticacao, raio, tipografia } from '@/design-system/tokens';
+import {
+  alvoToque,
+  cor,
+  espaco,
+  gradienteAutenticacao,
+  raio,
+  tipografia,
+} from '@/design-system/tokens';
 
 type Props = {
   children: ReactNode;
+  /** Quando presente, mostra o botão de voltar sobre o gradiente. */
+  aoVoltar?: () => void;
 };
 
-export function FundoAutenticacao({ children }: Props) {
+export function FundoAutenticacao({ children, aoVoltar }: Props) {
   const margens = useSafeAreaInsets();
 
   return (
@@ -30,7 +40,23 @@ export function FundoAutenticacao({ children }: Props) {
       <KeyboardAvoidingView
         style={estilos.gradiente}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View style={[estilos.marca, { paddingTop: margens.top + espaco.x6 }]}>
+        {aoVoltar ? (
+          <View style={[estilos.barraVoltar, { paddingTop: margens.top + espaco.x2 }]}>
+            <Pressable
+              style={({ pressed }) => (pressed ? estilos.voltarPressionado : estilos.voltar)}
+              onPress={aoVoltar}
+              accessibilityRole="button"
+              accessibilityLabel="Voltar">
+              <Ionicons name="chevron-back" size={espaco.x6} color={cor.petroleo} />
+            </Pressable>
+          </View>
+        ) : null}
+
+        <View
+          style={[
+            estilos.marca,
+            { paddingTop: aoVoltar ? espaco.x2 : margens.top + espaco.x6 },
+          ]}>
           <View style={estilos.logo}>
             <Ionicons name="home" size={28} color={cor.areia} />
           </View>
@@ -53,9 +79,25 @@ export function FundoAutenticacao({ children }: Props) {
   );
 }
 
+const voltar = {
+  minWidth: alvoToque,
+  minHeight: alvoToque,
+  alignItems: 'center',
+  justifyContent: 'center',
+  borderRadius: raio.medio,
+} as const;
+
 const estilos = StyleSheet.create({
   gradiente: {
     flex: 1,
+  },
+  barraVoltar: {
+    paddingHorizontal: espaco.x3,
+  },
+  voltar,
+  voltarPressionado: {
+    ...voltar,
+    backgroundColor: cor.areia,
   },
   marca: {
     alignItems: 'center',
