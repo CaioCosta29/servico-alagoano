@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; background: #EDE8DE; font-family: "Be Vietnam Pro", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  a { color: #10504C; text-decoration: none; }
+  a:hover { color: #0B3B38; }
+  .sc { overflow-y: auto; scrollbar-width: none; }
+  .sc::-webkit-scrollbar { display: none; }
+</style>
+</helmet>
+
+<section style="display:flex; gap:64px; padding:56px; align-items:flex-start">
+
+  <div style="display:flex; flex-direction:column; gap:12px">
+    <div style="font-size:13px; font-weight:600; letter-spacing:0.08em; text-transform:uppercase; color:#6F6E68">Tela 1 — Início</div>
+    <div style="position:relative; width:375px; height:812px; background:#F6F2EA; overflow:hidden; border:1px solid #DCD6C9; box-shadow:0 2px 8px rgba(27,28,26,0.06)">
+
+      <div style="display:flex; flex-direction:column; gap:20px; padding:56px 20px 16px 20px; background:#F6F2EA">
+        <div style="display:flex; flex-direction:column; gap:4px">
+          <div style="font-size:15px; color:#6F6E68">Boa tarde, Camila</div>
+          <div style="font-size:24px; font-weight:700; color:#1B1C1A; letter-spacing:-0.01em">Qual serviço você precisa?</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px; height:48px; padding:0 14px; background:#FDFBF7; border:1px solid #DCD6C9; border-radius:8px">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6F6E68" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><line x1="16.5" y1="16.5" x2="21" y2="21"></line></svg>
+          <span style="font-size:15px; color:#6F6E68">Buscar serviço ou bairro</span>
+        </div>
+      </div>
+
+      <div class="sc" style="position:absolute; top:196px; bottom:76px; left:0; right:0; padding:4px 20px 24px 20px">
+        <div style="font-size:13px; font-weight:600; letter-spacing:0.06em; text-transform:uppercase; color:#6F6E68; padding:8px 0 12px 0">Categorias</div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px">
+
+          <div style="display:flex; flex-direction:column; gap:12px; min-height:96px; padding:16px; background:#FDFBF7; border:1px solid #DCD6C9; border-radius:12px">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10504C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3 8.5 8.5"></path><path d="M6 11h6l2.5 9h-11z"></path><path d="M8 15h5"></path></svg>
+            <div style="font-size:15px; font-weight:500; color:#1B1C1A">Diarista</div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:12px; min-height:96px; padding:16px; background:#FDFBF7; border:1px solid #DCD6C9; border-radius:12px">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10504C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 5 13h6l-1 9 9-12h-6z"></path></svg>
+            <div style="font-size:15px; font-weight:500; color:#1B1C1A">Eletricista</div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:12px; min-height:96px; padding:16px; background:#FDFBF7; border:1px solid #DCD6C9; border-radius:12px">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10504C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h7a4 4 0 0 1 4 4v8"></path><rect x="2" y="5" width="4" height="6" rx="1"></rect><rect x="12" y="18" width="6" height="4" rx="1"></rect><path d="M18 8h4"></path></svg>
+            <div style="font-size:15px; font-weight:500; color:#1B1C1A">Encanador</div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:12px; min-height:96px; padding:16px; background:#FDFBF7; border:1px solid #DCD6C9; border-radius:12px">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10504C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="14" height="6" rx="1.5"></rect><path d="M17 6h3v4h-8v3"></path><rect x="10" y="13" width="4" height="8" rx="1.5"></rect></svg>
+            <div style="font-size:15px; font-weight:500; color:#1B1C1A">Pintor</div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:12px; min-height:96px; padding:16px; background:#FDFBF7; border:1px solid #DCD6C9; border-radius:12px">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10504C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4"></path><path d="M3 10h18l-1 6H4z"></path><path d="M6 16v4"></path><path d="M18 16v4"></path></svg>
+            <div style="font-size:15px; font-weight:500; color:#1B1C1A">Montador de móveis</div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:12px; min-height:96px; padding:16px; background:#FDFBF7; border:1px solid #DCD6C9; border-radius:12px">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10504C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-8"></path><path d="M12 13C12 8 8 5 4 5c0 5 4 8 8 8z"></path><path d="M12 13c0-4 3-7 7-7 0 4-3 7-7 7z"></path></svg>
+            <div style="font-size:15px; font-weight:500; color:#1B1C1A">Jardineiro</div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:12px; min-height:96px; padding:16px; background:#FDFBF7; border:1px solid #DCD6C9; border-radius:12px">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10504C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13a8 8 0 0 1 16 0z"></path><path d="M3 17h18"></path><circle cx="7.5" cy="20.5" r="1.5"></circle><circle cx="16.5" cy="20.5" r="1.5"></circle><path d="M12 13V4h5"></path></svg>
+            <div style="font-size:15px; font-weight:500; color:#1B1C1A">Babá</div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:12px; min-height:96px; padding:16px; background:#FDFBF7; border:1px solid #DCD6C9; border-radius:12px">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10504C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12.5 9.8 10.4a2.4 2.4 0 0 1 3.4-3.4l.8.8.8-.8a2.4 2.4 0 0 1 3.4 3.4z"></path><path d="M3 21v-4a3 3 0 0 1 3-3h4"></path><path d="M3 21h14"></path></svg>
+            <div style="font-size:15px; font-weight:500; color:#1B1C1A">Cuidador de idosos</div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:12px; min-height:96px; padding:16px; background:#FDFBF7; border:1px solid #DCD6C9; border-radius:12px">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10504C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v13"></path><path d="M12 7C10 5 7 4.5 3 4.5V18c4 0 7 .5 9 2"></path><path d="M12 7c2-2 5-2.5 9-2.5V18c-4 0-7 .5-9 2"></path></svg>
+            <div style="font-size:15px; font-weight:500; color:#1B1C1A">Professor particular</div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:12px; min-height:96px; padding:16px; background:#FDFBF7; border:1px solid #DCD6C9; border-radius:12px">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10504C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="4"></circle><path d="M10 10l10 10"></path><path d="M17 14l-2.5 2.5"></path><path d="M20 17l-2.5 2.5"></path></svg>
+            <div style="font-size:15px; font-weight:500; color:#1B1C1A">Chaveiro</div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:12px; min-height:96px; padding:16px; background:#FDFBF7; border:1px solid #DCD6C9; border-radius:12px">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10504C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 3a4.5 4.5 0 0 0-3.2 7.7L4 18v3h3l7.3-7.3A4.5 4.5 0 0 0 19 9.5V6l-2.5 2.5-2-2L17 4z"></path></svg>
+            <div style="font-size:15px; font-weight:500; color:#1B1C1A">Mecânico</div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:12px; min-height:96px; padding:16px; background:#FDFBF7; border:1px solid #DCD6C9; border-radius:12px">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10504C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="4" rx="1"></rect><path d="M9.5 7h5l1.5 4v9a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1v-9z"></path><path d="M8 13h8"></path></svg>
+            <div style="font-size:15px; font-weight:500; color:#1B1C1A">Manicure</div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:12px; min-height:96px; padding:16px; background:#FDFBF7; border:1px solid #DCD6C9; border-radius:12px">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10504C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="18" r="3"></circle><path d="M8 16 18 3"></path><path d="M16 16 6 3"></path></svg>
+            <div style="font-size:15px; font-weight:500; color:#1B1C1A">Barbeiro</div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:12px; min-height:96px; padding:16px; background:#FDFBF7; border:1px solid #DCD6C9; border-radius:12px">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10504C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 3 8 15"></path><circle cx="20" cy="3" r="0.5" fill="#10504C"></circle><path d="M18.5 4.5 20.5 6.5"></path><path d="M8 15c-3 2-5 3-5 6 3 0 4-2 6-5"></path></svg>
+            <div style="font-size:15px; font-weight:500; color:#1B1C1A">Costureira</div>
+          </div>
+
+        </div>
+      </div>
+
+      <div style="position:absolute; bottom:0; left:0; right:0; display:flex; background:#FDFBF7; border-top:1px solid #DCD6C9; padding:8px 8px 12px 8px">
+        <div style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-height:48px">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#10504C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5 10v10h14V10"></path></svg>
+          <div style="font-size:11px; font-weight:600; color:#10504C">Início</div>
+        </div>
+        <div style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-height:48px">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6F6E68" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M8 8h8"></path><path d="M8 12h8"></path><path d="M8 16h4"></path></svg>
+          <div style="font-size:11px; font-weight:500; color:#6F6E68">Solicitações</div>
+        </div>
+        <div style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-height:48px">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6F6E68" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"></path></svg>
+          <div style="font-size:11px; font-weight:500; color:#6F6E68">Perfil</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div style="display:flex; flex-direction:column; gap:12px">
+    <div style="font-size:13px; font-weight:600; letter-spacing:0.08em; text-transform:uppercase; color:#6F6E68">Tela 2 — Resultado de busca</div>
+    <div style="position:relative; width:375px; height:812px; background:#F6F2EA; overflow:hidden; border:1px solid #DCD6C9; box-shadow:0 2px 8px rgba(27,28,26,0.06)">
+
+      <div style="display:flex; flex-direction:column; gap:12px; padding:52px 0 12px 0; background:#F6F2EA; border-bottom:1px solid #DCD6C9">
+        <div style="display:flex; align-items:center; gap:8px; padding:0 12px">
+          <div style="width:48px; height:48px; display:flex; align-items:center; justify-content:center">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10504C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4 7 12l8 8"></path></svg>
+          </div>
+          <div style="font-size:20px; font-weight:700; color:#1B1C1A">Eletricista</div>
+        </div>
+        <div class="sc" style="display:flex; gap:8px; padding:0 16px 4px 16px; overflow-x:auto; white-space:nowrap">
+          <div style="flex:0 0 auto; display:flex; align-items:center; gap:6px; height:36px; padding:0 12px; background:#10504C; border:1px solid #10504C; border-radius:8px; font-size:13px; font-weight:600; color:#FDFBF7">Ponta Verde
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FDFBF7" stroke-width="2.5" stroke-linecap="round"><path d="M5 13l4 4L19 7"></path></svg>
+          </div>
+          <div style="flex:0 0 auto; display:flex; align-items:center; height:36px; padding:0 12px; background:#FDFBF7; border:1px solid #DCD6C9; border-radius:8px; font-size:13px; color:#1B1C1A">Jatiúca</div>
+          <div style="flex:0 0 auto; display:flex; align-items:center; height:36px; padding:0 12px; background:#FDFBF7; border:1px solid #DCD6C9; border-radius:8px; font-size:13px; color:#1B1C1A">Pajuçara</div>
+          <div style="flex:0 0 auto; display:flex; align-items:center; height:36px; padding:0 12px; background:#FDFBF7; border:1px solid #DCD6C9; border-radius:8px; font-size:13px; color:#1B1C1A">Poço</div>
+          <div style="flex:0 0 auto; display:flex; align-items:center; height:36px; padding:0 12px; background:#FDFBF7; border:1px solid #DCD6C9; border-radius:8px; font-size:13px; color:#1B1C1A">Farol</div>
+          <div style="flex:0 0 auto; display:flex; align-items:center; height:36px; padding:0 12px; background:#FDFBF7; border:1px solid #DCD6C9; border-radius:8px; font-size:13px; color:#1B1C1A">Cruz das Almas</div>
+          <div style="flex:0 0 auto; display:flex; align-items:center; height:36px; padding:0 12px; background:#FDFBF7; border:1px solid #DCD6C9; border-radius:8px; font-size:13px; color:#1B1C1A">Serraria</div>
+        </div>
+        <div class="sc" style="display:flex; gap:8px; padding:0 16px 4px 16px; overflow-x:auto; white-space:nowrap">
+          <div style="flex:0 0 auto; display:flex; align-items:center; height:36px; padding:0 12px; background:#FDFBF7; border:1px solid #DCD6C9; border-radius:8px; font-size:13px; color:#1B1C1A">Sem pressa</div>
+          <div style="flex:0 0 auto; display:flex; align-items:center; gap:6px; height:36px; padding:0 12px; background:#10504C; border:1px solid #10504C; border-radius:8px; font-size:13px; font-weight:600; color:#FDFBF7">Esta semana
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FDFBF7" stroke-width="2.5" stroke-linecap="round"><path d="M5 13l4 4L19 7"></path></svg>
+          </div>
+          <div style="flex:0 0 auto; display:flex; align-items:center; height:36px; padding:0 12px; background:#FDFBF7; border:1px solid #DCD6C9; border-radius:8px; font-size:13px; color:#1B1C1A">Agora</div>
+        </div>
+      </div>
+
+      <div class="sc" style="position:absolute; top:216px; bottom:0; left:0; right:0; display:flex; flex-direction:column; gap:12px; padding:16px 16px 32px 16px">
+
+        <div style="font-size:13px; color:#6F6E68">8 profissionais em Ponta Verde</div>
+
+        <div style="display:flex; flex-direction:column; gap:12px; padding:16px; background:#FDFBF7; border:1px solid #DCD6C9; border-radius:12px; cursor:pointer" style-hover="border-color:#10504C">
+          <div style="display:flex; gap:12px; align-items:flex-start">
+            <div style="flex:0 0 auto; width:56px; height:56px; border-radius:50%; background:#E7E1D4; border:1px solid #DCD6C9; display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:600; color:#6F6E68">RS</div>
+            <div style="display:flex; flex-direction:column; gap:4px; min-width:0">
+              <div style="display:flex; align-items:center; gap:6px">
+                <div style="font-size:17px; font-weight:600; color:#1B1C1A">Rogério Santos</div>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="#2E7D52"><path d="M12 2l2.2 1.6 2.7-.3 1 2.5 2.3 1.4-.6 2.6.9 2.6-2 1.8-.5 2.7-2.7.4L12 22l-2.3-1.7-2.7-.4-.5-2.7-2-1.8.9-2.6-.6-2.6L7 6.8l1-2.5 2.7.3z"></path><path d="M8.5 12.2l2.4 2.3 4.6-4.8" fill="none" stroke="#FDFBF7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                <span style="font-size:12px; font-weight:600; color:#2E7D52">Verificado</span>
+              </div>
+              <div style="font-size:14px; color:#6F6E68">Eletricista · Ponta Verde</div>
+              <div style="display:flex; align-items:center; gap:6px; padding-top:4px">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="#E08A3C"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5-5.9-3.2-5.9 3.2 1.2-6.5L2.5 9.4l6.6-.9z"></path></svg>
+                <span style="font-size:14px; font-weight:600; color:#1B1C1A">4,7</span>
+                <span style="font-size:14px; color:#6F6E68">· 23 avaliações</span>
+              </div>
+            </div>
+          </div>
+          <div style="height:1px; background:#DCD6C9"></div>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:12px">
+            <div style="display:flex; flex-direction:column">
+              <span style="font-size:12px; color:#6F6E68">A partir de</span>
+              <span style="font-size:17px; font-weight:700; color:#1B1C1A">R$ 90</span>
+            </div>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6F6E68" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4l8 8-8 8"></path></svg>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:12px; padding:16px; background:#FDFBF7; border:1px solid #DCD6C9; border-radius:12px; cursor:pointer" style-hover="border-color:#10504C">
+          <div style="display:flex; gap:12px; align-items:flex-start">
+            <div style="flex:0 0 auto; width:56px; height:56px; border-radius:50%; background:#E7E1D4; border:1px solid #DCD6C9; display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:600; color:#6F6E68">JB</div>
+            <div style="display:flex; flex-direction:column; gap:4px; min-width:0">
+              <div style="display:flex; align-items:center; gap:6px">
+                <div style="font-size:17px; font-weight:600; color:#1B1C1A">Jailson Barros</div>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="#2E7D52"><path d="M12 2l2.2 1.6 2.7-.3 1 2.5 2.3 1.4-.6 2.6.9 2.6-2 1.8-.5 2.7-2.7.4L12 22l-2.3-1.7-2.7-.4-.5-2.7-2-1.8.9-2.6-.6-2.6L7 6.8l1-2.5 2.7.3z"></path><path d="M8.5 12.2l2.4 2.3 4.6-4.8" fill="none" stroke="#FDFBF7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                <span style="font-size:12px; font-weight:600; color:#2E7D52">Verificado</span>
+              </div>
+              <div style="font-size:14px; color:#6F6E68">Eletricista · Jatiúca</div>
+              <div style="display:flex; align-items:center; gap:6px; padding-top:4px">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="#E08A3C"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5-5.9-3.2-5.9 3.2 1.2-6.5L2.5 9.4l6.6-.9z"></path></svg>
+                <span style="font-size:14px; font-weight:600; color:#1B1C1A">4,5</span>
+                <span style="font-size:14px; color:#6F6E68">· 18 avaliações</span>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; padding:8px 12px; background:#F6F2EA; border:1px solid #DCD6C9; border-radius:8px">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6F6E68" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5l3 2"></path></svg>
+            <span style="font-size:13px; color:#6F6E68">Pontualidade abaixo da média</span>
+          </div>
+          <div style="height:1px; background:#DCD6C9"></div>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:12px">
+            <div style="display:flex; flex-direction:column">
+              <span style="font-size:12px; color:#6F6E68">A partir de</span>
+              <span style="font-size:17px; font-weight:700; color:#1B1C1A">R$ 75</span>
+            </div>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6F6E68" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4l8 8-8 8"></path></svg>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:12px; padding:16px; background:#FDFBF7; border:1px solid #DCD6C9; border-radius:12px; cursor:pointer" style-hover="border-color:#10504C">
+          <div style="display:flex; gap:12px; align-items:flex-start">
+            <div style="flex:0 0 auto; width:56px; height:56px; border-radius:50%; background:#E7E1D4; border:1px solid #DCD6C9; display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:600; color:#6F6E68">MC</div>
+            <div style="display:flex; flex-direction:column; gap:6px; min-width:0">
+              <div style="font-size:17px; font-weight:600; color:#1B1C1A">Marcos Cavalcante</div>
+              <div style="font-size:14px; color:#6F6E68">Eletricista · Pajuçara</div>
+              <div style="display:flex; align-items:center; gap:6px; align-self:flex-start; padding:6px 10px; background:#E08A3C; border-radius:8px">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1B1C1A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"></circle><path d="M3 20c0-3.2 2.7-5 6-5s6 1.8 6 5"></path><path d="M16 6.2a3 3 0 0 1 0 5.6"></path><path d="M18 20c0-2.4-.9-4-2.5-4.7"></path></svg>
+                <span style="font-size:13px; font-weight:600; color:#1B1C1A">Indicado por 3 pessoas</span>
+              </div>
+            </div>
+          </div>
+          <div style="height:1px; background:#DCD6C9"></div>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:12px">
+            <div style="display:flex; flex-direction:column">
+              <span style="font-size:12px; color:#6F6E68">A partir de</span>
+              <span style="font-size:17px; font-weight:700; color:#1B1C1A">R$ 60</span>
+            </div>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6F6E68" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4l8 8-8 8"></path></svg>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+</section>
+
+</x-dc>
+</body>
+</html>
