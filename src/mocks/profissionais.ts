@@ -32,3 +32,25 @@ export const profissionais: Profissional[] = [
     indicacoes: 3,
   },
 ];
+
+/** Atraso artificial para os estados de carregamento ficarem visíveis. */
+const ATRASO_MS = 600;
+
+/**
+ * Vire para `true` para exercitar o estado de erro de tela da busca.
+ * Existe porque o mock nunca falha sozinho, e a rubrica pede o estado.
+ */
+export const SIMULAR_FALHA = false;
+
+export function buscarProfissionais(bairroNome: string): Promise<Profissional[]> {
+  return new Promise((resolve, reject) => {
+    setTimeout(() => {
+      if (SIMULAR_FALHA) {
+        reject(new Error('Não foi possível carregar os profissionais.'));
+        return;
+      }
+
+      resolve(profissionais.filter((item) => item.bairroNome === bairroNome));
+    }, ATRASO_MS);
+  });
+}

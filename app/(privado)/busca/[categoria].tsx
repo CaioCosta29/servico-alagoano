@@ -1,16 +1,18 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Botao } from '@/design-system/Botao';
 import { Chip } from '@/design-system/Chip';
+import { EstadoVazio } from '@/design-system/EstadoVazio';
 import { alvoToque, cor, espaco, raio, tipografia } from '@/design-system/tokens';
 import { ProfissionalCard } from '@/features/profissional/ProfissionalCard';
 import { bairros } from '@/mocks/bairros';
 import { acharCategoria } from '@/mocks/categorias';
-import { profissionais } from '@/mocks/profissionais';
-import type { NivelUrgencia } from '@/types';
+import { buscarProfissionais } from '@/mocks/profissionais';
+import type { NivelUrgencia, Profissional } from '@/types';
 
 const urgencias: { valor: NivelUrgencia; rotulo: string }[] = [
   { valor: 'SEM_PRESSA', rotulo: 'Sem pressa' },
@@ -18,15 +20,65 @@ const urgencias: { valor: NivelUrgencia; rotulo: string }[] = [
   { valor: 'AGORA', rotulo: 'Agora' },
 ];
 
+type Resultado = {
+  chave: string;
+  itens: Profissional[];
+  erro: string | null;
+};
+
+const BAIRRO_PADRAO = bairros[0].id;
+const URGENCIA_PADRAO: NivelUrgencia = 'ESTA_SEMANA';
+
 export default function Busca() {
   const { categoria: slug } = useLocalSearchParams<{ categoria: string }>();
   const margens = useSafeAreaInsets();
 
   const categoria = acharCategoria(slug);
-  const [bairroSelecionado, setBairroSelecionado] = useState(bairros[0].id);
-  const [urgenciaSelecionada, setUrgenciaSelecionada] = useState<NivelUrgencia>('ESTA_SEMANA');
+  const [bairroSelecionado, setBairroSelecionado] = useState(BAIRRO_PADRAO);
+  const [urgenciaSelecionada, setUrgenciaSelecionada] = useState<NivelUrgencia>(URGENCIA_PADRAO);
+
+  const [tentativa, setTentativa] = useState(0);
+  const [resultado, setResultado] = useState<Resultado | null>(null);
 
   const bairro = bairros.find((item) => item.id === bairroSelecionado);
+  const chave = `${bairro?.nome ?? ''}#${tentativa}`;
+
+  // Carregando é derivado: vale enquanto o resultado em mãos não for
+  // o da consulta atual. Evita setState síncrono dentro do efeito.
+  const carregando = resultado?.chave !== chave;
+  const erro = resultado?.chave === chave ? resultado.erro : null;
+  const itens = resultado?.chave === chave ? resultado.itens : [];
+
+  useEffect(() => {
+    if (!bairro) return;
+
+    let ativo = true;
+
+    buscarProfissionais(bairro.nome)
+      .then((lista) => {
+        if (ativo) setResultado({ chave, itens: lista, erro: null });
+      })
+      .catch(() => {
+        if (ativo) {
+          setResultado({
+            chave,
+            itens: [],
+            erro: 'Não foi possível carregar os profissionais.',
+          });
+        }
+      });
+
+    return () => {
+      ativo = false;
+    };
+  }, [bairro, chave]);
+
+  const tentarNovamente = () => setTentativa((valor) => valor + 1);
+
+  const limparFiltros = () => {
+    setBairroSelecionado(BAIRRO_PADRAO);
+    setUrgenciaSelecionada(URGENCIA_PADRAO);
+  };
 
   return (
     <View style={estilos.tela}>
@@ -71,17 +123,46 @@ export default function Busca() {
         </ScrollView>
       </View>
 
-      <ScrollView
-        contentContainerStyle={[estilos.lista, { paddingBottom: margens.bottom + espaco.x8 }]}
-        showsVerticalScrollIndicator={false}>
-        <Text style={estilos.resumo}>
-          {profissionais.length} profissionais em {bairro?.nome}
-        </Text>
-
-        {profissionais.map((profissional) => (
-          <ProfissionalCard key={profissional.id} profissional={profissional} />
-        ))}
-      </ScrollView>
+      {carregando ? (
+        <View style={estilos.centralizado}>
+          <ActivityIndicator size="large" color={cor.petroleo} />
+          <Text style={estilos.textoApoio}>Procurando profissionais…</Text>
+        </View>
+      ) : erro ? (
+        <View style={estilos.centralizado}>
+          <Ionicons name="cloud-offline-outline" size={espaco.x8} color={cor.erro} />
+          <Text style={estilos.tituloErro}>{erro}</Text>
+          <Text style={estilos.textoApoio}>Verifique sua conexão e tente de novo.</Text>
+          <View style={estilos.acaoErro}>
+            <Botao titulo="Tentar novamente" onPress={tentarNovamente} />
+          </View>
+        </View>
+      ) : (
+        <FlatList
+          data={itens}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={estilos.lista}
+          ItemSeparatorComponent={() => <View style={estilos.separador} />}
+          ListHeaderComponent={
+            itens.length > 0 ? (
+              <Text style={estilos.resumo}>
+                {itens.length}
+                {itens.length === 1 ? ' profissional' : ' profissionais'} em {bairro?.nome}
+              </Text>
+            ) : null
+          }
+          ListEmptyComponent={
+            <EstadoVazio
+              icone="search-outline"
+              titulo="Nenhum profissional nesta combinação de filtros"
+              descricao="Tente outro bairro ou outro nível de urgência."
+              acao={{ rotulo: 'Limpar filtros', onPress: limparFiltros }}
+            />
+          }
+          showsVerticalScrollIndicator={false}
+          renderItem={({ item }) => <ProfissionalCard profissional={item} />}
+        />
+      )}
     </View>
   );
 }
@@ -125,12 +206,37 @@ const estilos = StyleSheet.create({
     gap: espaco.x2,
     paddingHorizontal: espaco.x4,
   },
-  lista: {
+  centralizado: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
     gap: espaco.x3,
+    paddingHorizontal: espaco.x6,
+  },
+  textoApoio: {
+    ...tipografia.corpo,
+    color: cor.cinza,
+    textAlign: 'center',
+  },
+  tituloErro: {
+    ...tipografia.destaque,
+    color: cor.grafite,
+    textAlign: 'center',
+  },
+  acaoErro: {
+    width: '100%',
+    maxWidth: 320,
+  },
+  lista: {
+    flexGrow: 1,
     padding: espaco.x4,
+  },
+  separador: {
+    height: espaco.x3,
   },
   resumo: {
     ...tipografia.apoio,
     color: cor.cinza,
+    marginBottom: espaco.x3,
   },
 });

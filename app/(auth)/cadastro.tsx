@@ -1,5 +1,7 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -12,6 +14,7 @@ import { cadastroSchema, CadastroSchema } from '@/features/autenticacao/schema';
 
 export default function Cadastro() {
   const { entrar } = useSessao();
+  const [concluido, setConcluido] = useState(false);
 
   const {control, handleSubmit, formState: { isSubmitting }} = useForm<CadastroSchema>({
     resolver: zodResolver(cadastroSchema),
@@ -27,12 +30,38 @@ export default function Cadastro() {
     router.replace('/login');
   };
 
-  // Mock: cria a conta e já entra. Trocar pela chamada à API na AV2.
+  // Mock: confirma a criação na tela antes de entrar. Trocar pela
+  // chamada à API na AV2.
   const onSubmit = (data: CadastroSchema) => {
     console.log(data);
+    setConcluido(true);
+  };
+
+  const continuar = () => {
     entrar();
     router.replace('/');
   };
+
+  if (concluido) {
+    return (
+      <FundoAutenticacao>
+        <View style={estilos.sucesso}>
+          <View style={estilos.selo}>
+            <Ionicons name="checkmark" size={espaco.x8} color={cor.areia} />
+          </View>
+
+          <Text style={estilos.titulo}>Conta criada</Text>
+          <Text style={estilos.subtituloSucesso}>
+            Tudo certo. Agora é só encontrar o profissional que você precisa.
+          </Text>
+
+          <View style={estilos.acaoSucesso}>
+            <Botao titulo="Continuar" onPress={continuar} />
+          </View>
+        </View>
+      </FundoAutenticacao>
+    );
+  }
 
   return (
     <FundoAutenticacao>
@@ -133,5 +162,30 @@ const estilos = StyleSheet.create({
   textoLink: {
     ...tipografia.botao,
     color: cor.petroleo,
+  },
+  sucesso: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: espaco.x3,
+  },
+  selo: {
+    width: espaco.x16,
+    height: espaco.x16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: espaco.x2,
+    borderRadius: raio.pilula,
+    backgroundColor: cor.sucesso,
+  },
+  subtituloSucesso: {
+    ...tipografia.corpo,
+    color: cor.cinza,
+    textAlign: 'center',
+  },
+  acaoSucesso: {
+    width: '100%',
+    maxWidth: 320,
+    marginTop: espaco.x2,
   },
 });

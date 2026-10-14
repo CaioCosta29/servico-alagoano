@@ -1,10 +1,13 @@
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Badge, type TomBadge } from '@/design-system/Badge';
+import { EstadoVazio } from '@/design-system/EstadoVazio';
 import { cor, espaco, raio, tipografia } from '@/design-system/tokens';
-import { solicitacoes } from '@/mocks/solicitacoes';
-import type { StatusSolicitacao } from '@/types';
+import { listarSolicitacoes } from '@/mocks/solicitacoes';
+import type { Solicitacao, StatusSolicitacao } from '@/types';
 
 const rotuloStatus: Record<StatusSolicitacao, string> = {
   AGUARDANDO: 'Aguardando resposta',
@@ -22,6 +25,22 @@ const tomStatus: Record<StatusSolicitacao, TomBadge> = {
 
 export default function Solicitacoes() {
   const margens = useSafeAreaInsets();
+  const [itens, setItens] = useState<Solicitacao[]>([]);
+  const [carregando, setCarregando] = useState(true);
+
+  useEffect(() => {
+    let ativo = true;
+
+    listarSolicitacoes().then((resultado) => {
+      if (!ativo) return;
+      setItens(resultado);
+      setCarregando(false);
+    });
+
+    return () => {
+      ativo = false;
+    };
+  }, []);
 
   return (
     <View style={estilos.tela}>
@@ -29,33 +48,40 @@ export default function Solicitacoes() {
         <Text style={estilos.titulo}>Solicitações</Text>
       </View>
 
-      <FlatList
-        data={solicitacoes}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={estilos.lista}
-        ItemSeparatorComponent={() => <View style={estilos.separador} />}
-        ListEmptyComponent={
-          <View style={estilos.vazio}>
-            <Text style={estilos.vazioTitulo}>Nenhuma solicitação ainda</Text>
-            <Text style={estilos.vazioApoio}>
-              Quando você enviar um pedido a um profissional, ele aparece aqui.
-            </Text>
-          </View>
-        }
-        showsVerticalScrollIndicator={false}
-        renderItem={({ item }) => (
-          <View style={estilos.item}>
-            <View style={estilos.identificacao}>
-              <Text style={estilos.nome}>{item.profissionalNome}</Text>
-              <Text style={estilos.detalhe}>
-                {item.categoriaNome} · {item.data}
-              </Text>
-            </View>
+      {carregando ? (
+        <View style={estilos.carregando}>
+          <ActivityIndicator size="large" color={cor.petroleo} />
+          <Text style={estilos.textoCarregando}>Carregando suas solicitações…</Text>
+        </View>
+      ) : (
+        <FlatList
+          data={itens}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={estilos.lista}
+          ItemSeparatorComponent={() => <View style={estilos.separador} />}
+          ListEmptyComponent={
+            <EstadoVazio
+              icone="document-text-outline"
+              titulo="Você ainda não solicitou nenhum serviço"
+              descricao="Quando você enviar um pedido a um profissional, ele aparece aqui."
+              acao={{ rotulo: 'Buscar profissionais', onPress: () => router.push('/') }}
+            />
+          }
+          showsVerticalScrollIndicator={false}
+          renderItem={({ item }) => (
+            <View style={estilos.item}>
+              <View style={estilos.identificacao}>
+                <Text style={estilos.nome}>{item.profissionalNome}</Text>
+                <Text style={estilos.detalhe}>
+                  {item.categoriaNome} · {item.data}
+                </Text>
+              </View>
 
-            <Badge rotulo={rotuloStatus[item.status]} tom={tomStatus[item.status]} />
-          </View>
-        )}
-      />
+              <Badge rotulo={rotuloStatus[item.status]} tom={tomStatus[item.status]} />
+            </View>
+          )}
+        />
+      )}
     </View>
   );
 }
@@ -73,6 +99,16 @@ const estilos = StyleSheet.create({
     ...tipografia.subtitulo,
     fontWeight: '700',
     color: cor.grafite,
+  },
+  carregando: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: espaco.x4,
+  },
+  textoCarregando: {
+    ...tipografia.corpo,
+    color: cor.cinza,
   },
   lista: {
     flexGrow: 1,
@@ -101,21 +137,5 @@ const estilos = StyleSheet.create({
     ...tipografia.rotulo,
     fontWeight: '400',
     color: cor.cinza,
-  },
-  vazio: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: espaco.x2,
-    paddingHorizontal: espaco.x6,
-  },
-  vazioTitulo: {
-    ...tipografia.destaque,
-    color: cor.grafite,
-  },
-  vazioApoio: {
-    ...tipografia.corpo,
-    color: cor.cinza,
-    textAlign: 'center',
   },
 });

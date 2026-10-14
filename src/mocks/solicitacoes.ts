@@ -30,3 +30,12 @@ export const solicitacoes: Solicitacao[] = [
     status: 'EXPIRADA',
   },
 ];
+
+/** Atraso artificial para o estado de carregamento ficar visível. */
+const ATRASO_MS = 600;
+
+export function listarSolicitacoes(): Promise<Solicitacao[]> {
+  return new Promise((resolve) => {
+    setTimeout(() => resolve(solicitacoes), ATRASO_MS);
+  });
+}

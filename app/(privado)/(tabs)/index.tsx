@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { alvoToque, cor, espaco, raio, tipografia } from '@/design-system/tokens';
@@ -25,29 +25,30 @@ export default function Inicio() {
         </Pressable>
       </View>
 
-      <ScrollView
+      <FlatList
+        data={categorias}
+        keyExtractor={(categoria) => categoria.id}
+        numColumns={2}
+        columnWrapperStyle={estilos.coluna}
+        ItemSeparatorComponent={() => <View style={estilos.separador} />}
         contentContainerStyle={estilos.conteudo}
-        showsVerticalScrollIndicator={false}>
-        <Text style={estilos.secao}>Categorias</Text>
-
-        <View style={estilos.grade}>
-          {categorias.map((categoria) => (
-            <Pressable
-              key={categoria.id}
-              style={({ pressed }) => (pressed ? estilos.cartaoPressionado : estilos.cartao)}
-              onPress={() => router.push(`/busca/${categoria.slug}`)}
-              accessibilityRole="button"
-              accessibilityLabel={categoria.nome}>
-              <Ionicons
-                name={categoria.icone as keyof typeof Ionicons.glyphMap}
-                size={espaco.x6}
-                color={cor.petroleo}
-              />
-              <Text style={estilos.nomeCategoria}>{categoria.nome}</Text>
-            </Pressable>
-          ))}
-        </View>
-      </ScrollView>
+        ListHeaderComponent={<Text style={estilos.secao}>Categorias</Text>}
+        showsVerticalScrollIndicator={false}
+        renderItem={({ item: categoria }) => (
+          <Pressable
+            style={({ pressed }) => (pressed ? estilos.cartaoPressionado : estilos.cartao)}
+            onPress={() => router.push(`/busca/${categoria.slug}`)}
+            accessibilityRole="button"
+            accessibilityLabel={categoria.nome}>
+            <Ionicons
+              name={categoria.icone as keyof typeof Ionicons.glyphMap}
+              size={espaco.x6}
+              color={cor.petroleo}
+            />
+            <Text style={estilos.nomeCategoria}>{categoria.nome}</Text>
+          </Pressable>
+        )}
+      />
     </View>
   );
 }
@@ -65,8 +66,7 @@ const busca = {
 } as const;
 
 const cartao = {
-  flexGrow: 1,
-  flexBasis: '45%',
+  flex: 1,
   justifyContent: 'space-between',
   gap: espaco.x3,
   minHeight: espaco.x24,
@@ -120,10 +120,11 @@ const estilos = StyleSheet.create({
     color: cor.cinza,
     paddingVertical: espaco.x3,
   },
-  grade: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+  coluna: {
     gap: espaco.x3,
+  },
+  separador: {
+    height: espaco.x3,
   },
   cartao,
   cartaoPressionado: {
