@@ -28,6 +28,16 @@ const opcoesPeriodo: { valor: Periodo; rotulo: string }[] = [
   { valor: 'NOITE', rotulo: 'Noite' },
 ];
 
+/** Insere as barras conforme a pessoa digita: 23102026 vira 23/10/2026. */
+function mascaraData(valor: string): string {
+  const digitos = valor.replace(/\D/g, '').slice(0, 8);
+
+  if (digitos.length <= 2) return digitos;
+  if (digitos.length <= 4) return `${digitos.slice(0, 2)}/${digitos.slice(2)}`;
+
+  return `${digitos.slice(0, 2)}/${digitos.slice(2, 4)}/${digitos.slice(4)}`;
+}
+
 export default function NovaSolicitacao() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const margens = useSafeAreaInsets();
@@ -187,8 +197,9 @@ export default function NovaSolicitacao() {
           rotulo="Quando você prefere?"
           placeholder="DD/MM/AAAA"
           placeholderTextColor={cor.cinza}
-          keyboardType="numbers-and-punctuation"
           inputMode="numeric"
+          maxLength={10}
+          formatar={mascaraData}
         />
 
         <Controller

@@ -9,6 +9,8 @@ type CampoTextoProps<T extends FieldValues> = TextInputProps & {
   rotulo: string;
   /** Campo de texto longo: altura maior e cursor começando no topo. */
   multilinha?: boolean;
+  /** Máscara: recebe o texto digitado e devolve o que fica no campo. */
+  formatar?: (valor: string) => string;
 };
 
 export function CampoTexto<T extends FieldValues>({
@@ -16,6 +18,7 @@ export function CampoTexto<T extends FieldValues>({
   name,
   rotulo,
   multilinha = false,
+  formatar,
   ...propsEntrada
 }: CampoTextoProps<T>) {
   return (
@@ -32,7 +35,7 @@ export function CampoTexto<T extends FieldValues>({
             multiline={multilinha}
             textAlignVertical={multilinha ? 'top' : 'center'}
             value={value ?? ''}
-            onChangeText={onChange}
+            onChangeText={(texto) => onChange(formatar ? formatar(texto) : texto)}
             onBlur={onBlur}
             selectionColor={cor.petroleo}
             accessibilityLabel={rotulo}
