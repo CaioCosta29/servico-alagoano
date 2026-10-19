@@ -3,14 +3,6 @@ import type { TextStyle } from 'react-native';
 const paleta = {
   petroleo: '#10504C',
   petroleoPressionado: '#0B3B38',
-  /**
-   * ⚠️ RESTRIÇÃO DE ACESSIBILIDADE (REQUISITOS §12, RNF-05).
-   * Sobre fundo claro o âmbar tem contraste de ~2,3:1, abaixo do
-   * mínimo de 4,5:1. Usar EXCLUSIVAMENTE como `backgroundColor` —
-   * selo de indicação, destaque de verificação, badge — sempre com
-   * texto `cor.grafite` por cima. Nunca em `color`, nunca em
-   * `borderColor` de foco, nunca como ícone sobre areia.
-   */
   ambar: '#E08A3C',
   areia: '#F6F2EA',
   grafite: '#1B1C1A',
@@ -24,11 +16,6 @@ export const cor = {
   painel: '#FDFBF7',
   bordaCampo: paleta.cinza,
 } as const;
-
-/**
- * Alvo mínimo de toque. A rubrica pede 44x44; usamos 48, que é o
- * mínimo do Material Design e cai certo na escala de 4.
- */
 export const alvoToque = 48;
 
 export const espaco = {
@@ -45,6 +32,7 @@ export const espaco = {
   x12: 48,
   x14: 56,
   x16: 64,
+  x20: 80,
   x24: 96,
 } as const;
 

@@ -1,31 +1,31 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { cor, espaco, raio, tipografia } from '@/design-system/tokens';
+import { alvoToque, cor, espaco, raio, tipografia } from '@/design-system/tokens';
+import { categoriaDoProfissional, criterioFraco, exibeMedia } from '@/mocks/profissionais';
 import type { Profissional } from '@/types';
 
 type Props = {
   profissional: Profissional;
+  /** Categoria em que ele foi encontrado — define preço e rótulo. */
+  categoriaSlug: string;
+  bairroNome: string;
   onPress?: () => void;
 };
 
-export function ProfissionalCard({ profissional, onPress }: Props) {
-  const {
-    nome,
-    iniciais,
-    categoriaNome,
-    bairroNome,
-    verificado,
-    precoBase,
-    avaliacao,
-    indicacoes,
-  } = profissional;
+export function ProfissionalCard({ profissional, categoriaSlug, bairroNome, onPress }: Props) {
+  const { nome, iniciais, verificado, avaliacao, indicacoes } = profissional;
+
+  const categoria = categoriaDoProfissional(profissional, categoriaSlug);
+  const comMedia = exibeMedia(profissional);
+  const fraco = criterioFraco(profissional);
 
   return (
     <Pressable
       style={({ pressed }) => (pressed ? estilos.cartaoPressionado : estilos.cartao)}
       onPress={onPress}
-      accessibilityRole="button">
+      accessibilityRole="button"
+      accessibilityLabel={`Ver perfil de ${nome}`}>
       <View style={estilos.topo}>
         <View style={estilos.avatar}>
           <Text style={estilos.iniciais}>{iniciais}</Text>
@@ -43,10 +43,10 @@ export function ProfissionalCard({ profissional, onPress }: Props) {
           </View>
 
           <Text style={estilos.subtitulo}>
-            {categoriaNome} · {bairroNome}
+            {categoria?.nome ?? ''} · {bairroNome}
           </Text>
 
-          {avaliacao ? (
+          {comMedia && avaliacao ? (
             <View style={estilos.linhaNota}>
               <Ionicons name="star" size={14} color={cor.grafite} />
               <Text style={estilos.nota}>{avaliacao.media.toFixed(1).replace('.', ',')}</Text>
@@ -54,7 +54,7 @@ export function ProfissionalCard({ profissional, onPress }: Props) {
             </View>
           ) : null}
 
-          {indicacoes ? (
+          {!comMedia && indicacoes ? (
             <View style={estilos.selo}>
               <Ionicons name="people" size={14} color={cor.grafite} />
               <Text style={estilos.textoSelo}>Indicado por {indicacoes} pessoas</Text>
@@ -63,10 +63,10 @@ export function ProfissionalCard({ profissional, onPress }: Props) {
         </View>
       </View>
 
-      {avaliacao?.criterioFraco ? (
+      {fraco ? (
         <View style={estilos.alerta}>
           <Ionicons name="time-outline" size={16} color={cor.cinza} />
-          <Text style={estilos.textoAlerta}>{avaliacao.criterioFraco}</Text>
+          <Text style={estilos.textoAlerta}>{fraco}</Text>
         </View>
       ) : null}
 
@@ -75,7 +75,7 @@ export function ProfissionalCard({ profissional, onPress }: Props) {
       <View style={estilos.rodape}>
         <View>
           <Text style={estilos.rotuloPreco}>A partir de</Text>
-          <Text style={estilos.preco}>R$ {precoBase}</Text>
+          <Text style={estilos.preco}>R$ {categoria?.precoBase ?? 0}</Text>
         </View>
         <Ionicons name="chevron-forward" size={20} color={cor.cinza} />
       </View>
@@ -85,6 +85,7 @@ export function ProfissionalCard({ profissional, onPress }: Props) {
 
 const cartao = {
   gap: espaco.x3,
+  minHeight: alvoToque,
   padding: espaco.x4,
   backgroundColor: cor.painel,
   borderWidth: 1,

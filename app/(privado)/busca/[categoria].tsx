@@ -160,7 +160,14 @@ export default function Busca() {
             />
           }
           showsVerticalScrollIndicator={false}
-          renderItem={({ item }) => <ProfissionalCard profissional={item} />}
+          renderItem={({ item }) => (
+            <ProfissionalCard
+              profissional={item}
+              categoriaSlug={slug}
+              bairroNome={bairro?.nome ?? ''}
+              onPress={() => router.push(`/profissional/${item.id}`)}
+            />
+          )}
         />
       )}
     </View>

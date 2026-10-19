@@ -7,9 +7,17 @@ type CampoTextoProps<T extends FieldValues> = TextInputProps & {
   control: Control<T>;
   name: Path<T>;
   rotulo: string;
+  /** Campo de texto longo: altura maior e cursor começando no topo. */
+  multilinha?: boolean;
 };
 
-export function CampoTexto<T extends FieldValues>({ control, name, rotulo, ...propsEntrada }: CampoTextoProps<T>) {
+export function CampoTexto<T extends FieldValues>({
+  control,
+  name,
+  rotulo,
+  multilinha = false,
+  ...propsEntrada
+}: CampoTextoProps<T>) {
   return (
     <Controller
       control={control}
@@ -20,7 +28,9 @@ export function CampoTexto<T extends FieldValues>({ control, name, rotulo, ...pr
 
           <TextInput
             {...propsEntrada}
-            style={error ? estilos.entradaComErro : estilos.entrada}
+            style={estiloEntrada(multilinha, Boolean(error))}
+            multiline={multilinha}
+            textAlignVertical={multilinha ? 'top' : 'center'}
             value={value ?? ''}
             onChangeText={onChange}
             onBlur={onBlur}
@@ -47,6 +57,11 @@ const entrada = {
   borderRadius: raio.medio,
 } as const;
 
+function estiloEntrada(multilinha: boolean, comErro: boolean) {
+  if (multilinha) return comErro ? estilos.longaComErro : estilos.longa;
+  return comErro ? estilos.entradaComErro : estilos.entrada;
+}
+
 const estilos = StyleSheet.create({
   campo: {
     marginBottom: espaco.x5,
@@ -59,6 +74,17 @@ const estilos = StyleSheet.create({
   entrada,
   entradaComErro: {
     ...entrada,
+    borderColor: cor.erro,
+  },
+  longa: {
+    ...entrada,
+    minHeight: espaco.x24,
+    paddingTop: espaco.x3,
+  },
+  longaComErro: {
+    ...entrada,
+    minHeight: espaco.x24,
+    paddingTop: espaco.x3,
     borderColor: cor.erro,
   },
   erro: {

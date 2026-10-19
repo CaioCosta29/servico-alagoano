@@ -1,11 +1,11 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Badge, type TomBadge } from '@/design-system/Badge';
 import { EstadoVazio } from '@/design-system/EstadoVazio';
-import { cor, espaco, raio, tipografia } from '@/design-system/tokens';
+import { alvoToque, cor, espaco, raio, tipografia } from '@/design-system/tokens';
 import { listarSolicitacoes } from '@/mocks/solicitacoes';
 import type { Solicitacao, StatusSolicitacao } from '@/types';
 
@@ -69,22 +69,36 @@ export default function Solicitacoes() {
           }
           showsVerticalScrollIndicator={false}
           renderItem={({ item }) => (
-            <View style={estilos.item}>
+            <Pressable
+              style={({ pressed }) => (pressed ? estilos.itemPressionado : estilos.item)}
+              onPress={() => router.push(`/solicitacao/${item.id}`)}
+              accessibilityRole="button"
+              accessibilityLabel={`Ver solicitação para ${item.profissionalNome}`}>
               <View style={estilos.identificacao}>
                 <Text style={estilos.nome}>{item.profissionalNome}</Text>
                 <Text style={estilos.detalhe}>
-                  {item.categoriaNome} · {item.data}
+                  {item.categoriaNome} · {item.criadaEm}
                 </Text>
               </View>
 
               <Badge rotulo={rotuloStatus[item.status]} tom={tomStatus[item.status]} />
-            </View>
+            </Pressable>
           )}
         />
       )}
     </View>
   );
 }
+
+const item = {
+  gap: espaco.x3,
+  minHeight: alvoToque,
+  padding: espaco.x4,
+  backgroundColor: cor.painel,
+  borderWidth: 1,
+  borderColor: cor.bordaCampo,
+  borderRadius: raio.cartao,
+} as const;
 
 const estilos = StyleSheet.create({
   tela: {
@@ -118,13 +132,10 @@ const estilos = StyleSheet.create({
   separador: {
     height: espaco.x3,
   },
-  item: {
-    gap: espaco.x3,
-    padding: espaco.x4,
-    backgroundColor: cor.painel,
-    borderWidth: 1,
-    borderColor: cor.bordaCampo,
-    borderRadius: raio.cartao,
+  item,
+  itemPressionado: {
+    ...item,
+    borderColor: cor.petroleo,
   },
   identificacao: {
     gap: espaco.x1,
