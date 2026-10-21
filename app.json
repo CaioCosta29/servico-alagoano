@@ -39,7 +39,25 @@
       "expo-font",
       "expo-image",
       "expo-status-bar",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "O Serviço Alagoano usa a câmera para você fotografar seu documento de identidade."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "O Serviço Alagoano acessa suas fotos para você enviar a imagem do seu documento."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "O Serviço Alagoano usa sua localização para sugerir o bairro na busca de profissionais."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

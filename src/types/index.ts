@@ -18,7 +18,6 @@ export type NivelUrgencia = 'SEM_PRESSA' | 'ESTA_SEMANA' | 'AGORA';
 
 export type Periodo = 'MANHA' | 'TARDE' | 'NOITE';
 
-/** Uma categoria que o profissional atende, com preço e texto próprios (RF-03). */
 export type CategoriaAtendida = {
   slug: string;
   nome: string;

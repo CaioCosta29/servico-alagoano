@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import * as Location from 'expo-location';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -25,6 +26,15 @@ type Resultado = {
   itens: Profissional[];
   erro: string | null;
 };
+
+/** Tira acento e caixa para casar "Pajucara" com "Pajuçara". */
+function normalizar(texto: string): string {
+  return texto
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .trim();
+}
 
 const BAIRRO_PADRAO = bairros[0].id;
 const URGENCIA_PADRAO: NivelUrgencia = 'ESTA_SEMANA';
@@ -75,6 +85,48 @@ export default function Busca() {
 
   const tentarNovamente = () => setTentativa((valor) => valor + 1);
 
+  const [localizando, setLocalizando] = useState(false);
+  const [avisoLocal, setAvisoLocal] = useState<string | null>(null);
+
+  // RN-08 e RNF-06: a posição lida é sempre a de quem busca, nunca a
+  // de um profissional. Serve só para pré-selecionar o chip de bairro.
+  const usarMinhaLocalizacao = async () => {
+    setLocalizando(true);
+    setAvisoLocal(null);
+
+    try {
+      const permissao = await Location.requestForegroundPermissionsAsync();
+
+      if (!permissao.granted) {
+        setAvisoLocal('Sem acesso à localização. Escolha o bairro na lista acima.');
+        return;
+      }
+
+      const posicao = await Location.getCurrentPositionAsync({});
+      const [endereco] = await Location.reverseGeocodeAsync({
+        latitude: posicao.coords.latitude,
+        longitude: posicao.coords.longitude,
+      });
+
+      const candidatos = [endereco?.district, endereco?.subregion, endereco?.name]
+        .filter((valor): valor is string => Boolean(valor))
+        .map(normalizar);
+
+      const encontrado = bairros.find((item) => candidatos.includes(normalizar(item.nome)));
+
+      if (!encontrado) {
+        setAvisoLocal('Não atendemos sua região ainda. Escolha um bairro da lista.');
+        return;
+      }
+
+      setBairroSelecionado(encontrado.id);
+    } catch {
+      setAvisoLocal('Não foi possível ler sua localização. Escolha o bairro na lista.');
+    } finally {
+      setLocalizando(false);
+    }
+  };
+
   const limparFiltros = () => {
     setBairroSelecionado(BAIRRO_PADRAO);
     setUrgenciaSelecionada(URGENCIA_PADRAO);
@@ -107,6 +159,21 @@ export default function Busca() {
             />
           ))}
         </ScrollView>
+
+        <View style={estilos.linhaLocal}>
+          <Pressable
+            style={({ pressed }) => (pressed ? estilos.localPressionado : estilos.local)}
+            onPress={usarMinhaLocalizacao}
+            disabled={localizando}
+            accessibilityRole="button">
+            <Ionicons name="navigate-outline" size={espaco.x5} color={cor.petroleo} />
+            <Text style={estilos.textoLocal}>
+              {localizando ? 'Localizando…' : 'Usar minha localização'}
+            </Text>
+          </Pressable>
+        </View>
+
+        {avisoLocal ? <Text style={estilos.avisoLocal}>{avisoLocal}</Text> : null}
 
         <ScrollView
           horizontal
@@ -182,6 +249,18 @@ const voltar = {
   borderRadius: raio.medio,
 } as const;
 
+const local = {
+  flexDirection: 'row',
+  alignItems: 'center',
+  gap: espaco.x2,
+  minHeight: alvoToque,
+  paddingHorizontal: espaco.x4,
+  backgroundColor: cor.painel,
+  borderWidth: 1,
+  borderColor: cor.petroleo,
+  borderRadius: raio.medio,
+} as const;
+
 const estilos = StyleSheet.create({
   tela: {
     flex: 1,
@@ -211,6 +290,25 @@ const estilos = StyleSheet.create({
   },
   filtros: {
     gap: espaco.x2,
+    paddingHorizontal: espaco.x4,
+  },
+  linhaLocal: {
+    flexDirection: 'row',
+    paddingHorizontal: espaco.x4,
+  },
+  local,
+  localPressionado: {
+    ...local,
+    backgroundColor: cor.areia,
+  },
+  textoLocal: {
+    ...tipografia.apoio,
+    fontWeight: '600',
+    color: cor.petroleo,
+  },
+  avisoLocal: {
+    ...tipografia.apoio,
+    color: cor.cinza,
     paddingHorizontal: espaco.x4,
   },
   centralizado: {

@@ -2,7 +2,6 @@ import { solicitacoes } from '@/mocks/solicitacoes';
 import type { Profissional, Solicitacao } from '@/types';
 import type { SolicitacaoSchema } from '@/features/solicitacao/schema';
 
-/** Atraso artificial, para o botão exibir carregamento de verdade. */
 const ATRASO_MS = 600;
 
 function hoje(): string {
@@ -12,10 +11,6 @@ function hoje(): string {
   return `${dia}/${mes}/${agora.getFullYear()}`;
 }
 
-/**
- * Mock de RF-18. Nasce sempre AGUARDANDO: quem aceita é o
- * profissional, e só o aceite libera contato (RN-03).
- */
 export function criarSolicitacao(
   profissional: Profissional,
   dados: SolicitacaoSchema,
