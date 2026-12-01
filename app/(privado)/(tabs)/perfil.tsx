@@ -7,10 +7,9 @@ import { ItemLista } from '@/design-system/ItemLista';
 import { cor, espaco, raio, tipografia } from '@/design-system/tokens';
 import { useSessao } from '@/features/autenticacao/SessaoContext';
 import { rotuloConexao, useConexao } from '@/features/rede/useConexao';
-import { usuario } from '@/mocks/usuario';
 
 export default function Perfil() {
-  const { sair } = useSessao();
+  const { sair, usuario } = useSessao();
   const conexao = useConexao();
   const margens = useSafeAreaInsets();
 

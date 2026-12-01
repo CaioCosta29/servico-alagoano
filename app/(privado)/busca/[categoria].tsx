@@ -9,17 +9,23 @@ import { Botao } from '@/design-system/Botao';
 import { Chip } from '@/design-system/Chip';
 import { EstadoVazio } from '@/design-system/EstadoVazio';
 import { alvoToque, cor, espaco, raio, tipografia } from '@/design-system/tokens';
+import { acharCategoria, listarBairros } from '@/features/catalogo/serviceCatalogo';
 import { ProfissionalCard } from '@/features/profissional/ProfissionalCard';
-import { bairros } from '@/mocks/bairros';
-import { acharCategoria } from '@/mocks/categorias';
-import { buscarProfissionais } from '@/mocks/profissionais';
-import type { NivelUrgencia, Profissional } from '@/types';
+import { buscarProfissionais } from '@/features/profissional/serviceProfissional';
+import type { Bairro, NivelUrgencia, Profissional } from '@/types';
 
 const urgencias: { valor: NivelUrgencia; rotulo: string }[] = [
   { valor: 'SEM_PRESSA', rotulo: 'Sem pressa' },
   { valor: 'ESTA_SEMANA', rotulo: 'Esta semana' },
   { valor: 'AGORA', rotulo: 'Agora' },
 ];
+
+type Catalogo = {
+  chave: string;
+  bairros: Bairro[];
+  nomeCategoria: string | null;
+  erro: boolean;
+};
 
 type Resultado = {
   chave: string;
@@ -36,35 +42,72 @@ function normalizar(texto: string): string {
     .trim();
 }
 
-const BAIRRO_PADRAO = bairros[0].id;
+/** Bairro de partida da busca. Os chips vêm do Firestore, em ordem alfabética. */
+const BAIRRO_PADRAO = 'ponta-verde';
 const URGENCIA_PADRAO: NivelUrgencia = 'ESTA_SEMANA';
 
 export default function Busca() {
   const { categoria: slug } = useLocalSearchParams<{ categoria: string }>();
   const margens = useSafeAreaInsets();
 
-  const categoria = acharCategoria(slug);
   const [bairroSelecionado, setBairroSelecionado] = useState(BAIRRO_PADRAO);
   const [urgenciaSelecionada, setUrgenciaSelecionada] = useState<NivelUrgencia>(URGENCIA_PADRAO);
 
   const [tentativa, setTentativa] = useState(0);
+  const [catalogo, setCatalogo] = useState<Catalogo | null>(null);
   const [resultado, setResultado] = useState<Resultado | null>(null);
+
+  // Carregando é derivado: vale enquanto o que está em mãos não for o da
+  // consulta atual. Evita setState síncrono dentro do efeito.
+  const chaveCatalogo = `${slug}#${tentativa}`;
+  const catalogoPronto = catalogo !== null && catalogo.chave === chaveCatalogo;
+  const bairros = catalogoPronto ? catalogo.bairros : [];
+  const nomeCategoria = catalogoPronto ? catalogo.nomeCategoria : null;
 
   const bairro = bairros.find((item) => item.id === bairroSelecionado);
   const chave = `${slug}|${bairro?.nome ?? ''}#${tentativa}`;
+  const resultadoPronto = resultado !== null && resultado.chave === chave;
 
-  // Carregando é derivado: vale enquanto o resultado em mãos não for
-  // o da consulta atual. Evita setState síncrono dentro do efeito.
-  const carregando = resultado?.chave !== chave;
-  const erro = resultado?.chave === chave ? resultado.erro : null;
-  const itens = resultado?.chave === chave ? resultado.itens : [];
+  const carregando = !catalogoPronto || (bairro !== undefined && !resultadoPronto);
+  const erro =
+    catalogoPronto && catalogo.erro
+      ? 'Não foi possível carregar os bairros.'
+      : resultadoPronto
+        ? resultado.erro
+        : null;
+  const itens = bairro !== undefined && resultadoPronto ? resultado.itens : [];
 
   useEffect(() => {
-    if (!bairro || !categoria) return;
+    let ativo = true;
+
+    Promise.all([listarBairros(), acharCategoria(slug)])
+      .then(([lista, categoria]) => {
+        if (ativo) {
+          setCatalogo({
+            chave: chaveCatalogo,
+            bairros: lista,
+            nomeCategoria: categoria?.nome ?? null,
+            erro: false,
+          });
+        }
+      })
+      .catch(() => {
+        if (ativo) {
+          setCatalogo({ chave: chaveCatalogo, bairros: [], nomeCategoria: null, erro: true });
+        }
+      });
+
+    return () => {
+      ativo = false;
+    };
+  }, [slug, chaveCatalogo]);
+
+  useEffect(() => {
+    if (!bairro) return;
 
     let ativo = true;
 
-    buscarProfissionais(categoria.slug, bairro.nome)
+    buscarProfissionais(slug, bairro.nome)
       .then((lista) => {
         if (ativo) setResultado({ chave, itens: lista, erro: null });
       })
@@ -81,7 +124,7 @@ export default function Busca() {
     return () => {
       ativo = false;
     };
-  }, [bairro, categoria, chave]);
+  }, [slug, bairro, chave]);
 
   const tentarNovamente = () => setTentativa((valor) => valor + 1);
 
@@ -143,7 +186,9 @@ export default function Busca() {
             accessibilityLabel="Voltar">
             <Ionicons name="chevron-back" size={espaco.x6} color={cor.petroleo} />
           </Pressable>
-          <Text style={estilos.nomeCategoria}>{categoria?.nome ?? 'Busca'}</Text>
+          <Text style={estilos.nomeCategoria}>
+            {catalogoPronto ? (nomeCategoria ?? 'Busca') : ''}
+          </Text>
         </View>
 
         <ScrollView

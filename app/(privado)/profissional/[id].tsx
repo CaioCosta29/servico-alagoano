@@ -1,22 +1,93 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Botao } from '@/design-system/Botao';
 import { EstadoVazio } from '@/design-system/EstadoVazio';
 import { alvoToque, cor, espaco, raio, tipografia } from '@/design-system/tokens';
-import { acharProfissional, exibeMedia, listarCriterios } from '@/mocks/profissionais';
+import { CRITERIOS, criterioFraco, reputacaoExibida } from '@/features/profissional/dominio';
+import { acharProfissional } from '@/features/profissional/serviceProfissional';
+import type { Profissional } from '@/types';
+
+type Resultado = {
+  chave: string;
+  profissional: Profissional | undefined;
+  erro: boolean;
+};
 
 export default function PerfilProfissional() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const margens = useSafeAreaInsets();
 
-  const profissional = acharProfissional(id);
+  const [tentativa, setTentativa] = useState(0);
+  const [resultado, setResultado] = useState<Resultado | null>(null);
+
+  // Carregando é derivado: vale enquanto o resultado em mãos não for o
+  // da consulta atual. Evita setState síncrono dentro do efeito.
+  const chave = `${id}#${tentativa}`;
+  const pronto = resultado !== null && resultado.chave === chave;
+  const erro = pronto && resultado.erro;
+  const profissional = pronto ? resultado.profissional : undefined;
+
+  useEffect(() => {
+    let ativo = true;
+
+    acharProfissional(id)
+      .then((encontrado) => {
+        if (ativo) setResultado({ chave, profissional: encontrado, erro: false });
+      })
+      .catch(() => {
+        if (ativo) setResultado({ chave, profissional: undefined, erro: true });
+      });
+
+    return () => {
+      ativo = false;
+    };
+  }, [id, chave]);
+
+  const cabecalho = (
+    <View style={[estilos.cabecalho, { paddingTop: margens.top + espaco.x2 }]}>
+      <Pressable
+        style={({ pressed }) => (pressed ? estilos.voltarPressionado : estilos.voltar)}
+        onPress={() => router.back()}
+        accessibilityRole="button"
+        accessibilityLabel="Voltar">
+        <Ionicons name="chevron-back" size={espaco.x6} color={cor.petroleo} />
+      </Pressable>
+    </View>
+  );
+
+  if (!pronto) {
+    return (
+      <View style={estilos.tela}>
+        {cabecalho}
+        <View style={estilos.centralizado}>
+          <ActivityIndicator size="large" color={cor.petroleo} />
+        </View>
+      </View>
+    );
+  }
+
+  if (erro) {
+    return (
+      <View style={estilos.tela}>
+        {cabecalho}
+        <EstadoVazio
+          icone="cloud-offline-outline"
+          titulo="Não foi possível carregar o perfil"
+          descricao="Verifique sua conexão e tente de novo."
+          acao={{ rotulo: 'Tentar novamente', onPress: () => setTentativa((valor) => valor + 1) }}
+        />
+      </View>
+    );
+  }
 
   if (!profissional) {
     return (
       <View style={estilos.tela}>
+        {cabecalho}
         <EstadoVazio
           icone="person-outline"
           titulo="Profissional não encontrado"
@@ -27,22 +98,13 @@ export default function PerfilProfissional() {
     );
   }
 
-  const { nome, iniciais, verificado, avaliacao, indicacoes, categorias, bairrosAtendidos } =
-    profissional;
-  const comMedia = exibeMedia(profissional);
-  const criterios = avaliacao ? listarCriterios(avaliacao) : [];
+  const { nome, iniciais, verificado, categorias, bairrosAtendidos, criterios } = profissional;
+  const reputacao = reputacaoExibida(profissional);
+  const fraco = criterioFraco(profissional);
 
   return (
     <View style={estilos.tela}>
-      <View style={[estilos.cabecalho, { paddingTop: margens.top + espaco.x2 }]}>
-        <Pressable
-          style={({ pressed }) => (pressed ? estilos.voltarPressionado : estilos.voltar)}
-          onPress={() => router.back()}
-          accessibilityRole="button"
-          accessibilityLabel="Voltar">
-          <Ionicons name="chevron-back" size={espaco.x6} color={cor.petroleo} />
-        </Pressable>
-      </View>
+      {cabecalho}
 
       <ScrollView contentContainerStyle={estilos.conteudo} showsVerticalScrollIndicator={false}>
         <View style={estilos.identificacao}>
@@ -63,45 +125,47 @@ export default function PerfilProfissional() {
         <View style={estilos.bloco}>
           <Text style={estilos.secao}>Reputação</Text>
 
-          {comMedia && avaliacao ? (
+          {reputacao.tipo === 'media' && criterios ? (
             <View style={estilos.cartao}>
               <View style={estilos.linhaNota}>
-                <Text style={estilos.media}>{avaliacao.media.toFixed(1).replace('.', ',')}</Text>
+                <Text style={estilos.media}>{reputacao.media.toFixed(1).replace('.', ',')}</Text>
 
                 <View style={estilos.estrelas}>
                   {[1, 2, 3, 4, 5].map((posicao) => (
                     <Ionicons
                       key={posicao}
-                      name={posicao <= Math.round(avaliacao.media) ? 'star' : 'star-outline'}
+                      name={posicao <= Math.round(reputacao.media) ? 'star' : 'star-outline'}
                       size={espaco.x4}
                       color={cor.grafite}
                     />
                   ))}
                 </View>
 
-                <Text style={estilos.totalAvaliacoes}>{avaliacao.total} avaliações</Text>
+                <Text style={estilos.totalAvaliacoes}>{reputacao.total} avaliações</Text>
               </View>
 
               <View style={estilos.divisoria} />
 
-              {criterios.map((criterio) => (
-                <View key={criterio.chave} style={estilos.linhaCriterio}>
-                  <Text style={criterio.fraco ? estilos.criterioFraco : estilos.criterio}>
-                    {criterio.rotulo}
-                  </Text>
+              {CRITERIOS.map(({ chave: criterio, rotulo }) => {
+                const destacado = fraco?.chave === criterio;
 
-                  <View style={estilos.notaCriterio}>
-                    {criterio.fraco ? (
-                      <Ionicons name="alert-circle" size={espaco.x4} color={cor.erro} />
-                    ) : null}
-                    <Text style={criterio.fraco ? estilos.criterioFraco : estilos.criterio}>
-                      {criterio.nota.toFixed(1).replace('.', ',')}
-                    </Text>
+                return (
+                  <View key={criterio} style={estilos.linhaCriterio}>
+                    <Text style={destacado ? estilos.criterioFraco : estilos.criterio}>{rotulo}</Text>
+
+                    <View style={estilos.notaCriterio}>
+                      {destacado ? (
+                        <Ionicons name="alert-circle" size={espaco.x4} color={cor.erro} />
+                      ) : null}
+                      <Text style={destacado ? estilos.criterioFraco : estilos.criterio}>
+                        {criterios[criterio].toFixed(1).replace('.', ',')}
+                      </Text>
+                    </View>
                   </View>
-                </View>
-              ))}
+                );
+              })}
 
-              {criterios.some((criterio) => criterio.fraco) ? (
+              {fraco ? (
                 <Text style={estilos.avisoCriterio}>
                   Destacamos o critério que ficou um ponto ou mais abaixo da média deste
                   profissional.
@@ -110,10 +174,10 @@ export default function PerfilProfissional() {
             </View>
           ) : (
             <View style={estilos.cartao}>
-              {indicacoes ? (
+              {reputacao.tipo === 'indicacoes' && reputacao.indicacoes > 0 ? (
                 <View style={estilos.selo}>
                   <Ionicons name="people" size={espaco.x4} color={cor.grafite} />
-                  <Text style={estilos.textoSelo}>Indicado por {indicacoes} pessoas</Text>
+                  <Text style={estilos.textoSelo}>Indicado por {reputacao.indicacoes} pessoas</Text>
                 </View>
               ) : null}
 
@@ -181,6 +245,11 @@ const estilos = StyleSheet.create({
   voltarPressionado: {
     ...voltar,
     backgroundColor: cor.painel,
+  },
+  centralizado: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   conteudo: {
     gap: espaco.x6,

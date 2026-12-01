@@ -16,7 +16,7 @@ import { Badge, type TomBadge } from '@/design-system/Badge';
 import { Botao } from '@/design-system/Botao';
 import { EstadoVazio } from '@/design-system/EstadoVazio';
 import { alvoToque, cor, espaco, raio, tipografia } from '@/design-system/tokens';
-import { buscarSolicitacao } from '@/mocks/solicitacoes';
+import { buscarSolicitacao } from '@/features/solicitacao/serviceSolicitacao';
 import type { Periodo, Solicitacao, StatusSolicitacao } from '@/types';
 
 const rotuloStatus: Record<StatusSolicitacao, string> = {

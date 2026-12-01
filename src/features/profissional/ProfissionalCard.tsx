@@ -2,7 +2,11 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { alvoToque, cor, espaco, raio, tipografia } from '@/design-system/tokens';
-import { categoriaDoProfissional, criterioFraco, exibeMedia } from '@/mocks/profissionais';
+import {
+  categoriaDoProfissional,
+  criterioFraco,
+  reputacaoExibida,
+} from '@/features/profissional/dominio';
 import type { Profissional } from '@/types';
 
 type Props = {
@@ -14,10 +18,10 @@ type Props = {
 };
 
 export function ProfissionalCard({ profissional, categoriaSlug, bairroNome, onPress }: Props) {
-  const { nome, iniciais, verificado, avaliacao, indicacoes } = profissional;
+  const { nome, iniciais, verificado } = profissional;
 
   const categoria = categoriaDoProfissional(profissional, categoriaSlug);
-  const comMedia = exibeMedia(profissional);
+  const reputacao = reputacaoExibida(profissional);
   const fraco = criterioFraco(profissional);
 
   return (
@@ -46,18 +50,18 @@ export function ProfissionalCard({ profissional, categoriaSlug, bairroNome, onPr
             {categoria?.nome ?? ''} · {bairroNome}
           </Text>
 
-          {comMedia && avaliacao ? (
+          {reputacao.tipo === 'media' ? (
             <View style={estilos.linhaNota}>
               <Ionicons name="star" size={14} color={cor.grafite} />
-              <Text style={estilos.nota}>{avaliacao.media.toFixed(1).replace('.', ',')}</Text>
-              <Text style={estilos.totalAvaliacoes}>· {avaliacao.total} avaliações</Text>
+              <Text style={estilos.nota}>{reputacao.media.toFixed(1).replace('.', ',')}</Text>
+              <Text style={estilos.totalAvaliacoes}>· {reputacao.total} avaliações</Text>
             </View>
           ) : null}
 
-          {!comMedia && indicacoes ? (
+          {reputacao.tipo === 'indicacoes' && reputacao.indicacoes > 0 ? (
             <View style={estilos.selo}>
               <Ionicons name="people" size={14} color={cor.grafite} />
-              <Text style={estilos.textoSelo}>Indicado por {indicacoes} pessoas</Text>
+              <Text style={estilos.textoSelo}>Indicado por {reputacao.indicacoes} pessoas</Text>
             </View>
           ) : null}
         </View>
@@ -66,7 +70,7 @@ export function ProfissionalCard({ profissional, categoriaSlug, bairroNome, onPr
       {fraco ? (
         <View style={estilos.alerta}>
           <Ionicons name="time-outline" size={16} color={cor.cinza} />
-          <Text style={estilos.textoAlerta}>{fraco}</Text>
+          <Text style={estilos.textoAlerta}>{fraco.rotulo} abaixo da média</Text>
         </View>
       ) : null}
 

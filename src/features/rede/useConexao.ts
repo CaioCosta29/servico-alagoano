@@ -6,11 +6,6 @@ export type Conexao = {
   tipo: NetInfoStateType;
 };
 
-/**
- * Começa como conectado de propósito: o primeiro evento do NetInfo
- * leva alguns milissegundos, e assumir offline faria a faixa vermelha
- * piscar na abertura de todo mundo.
- */
 const INICIAL: Conexao = {
   conectado: true,
   tipo: 'unknown' as NetInfoStateType,
@@ -22,7 +17,6 @@ export function useConexao(): Conexao {
   useEffect(() => {
     const cancelarInscricao = NetInfo.addEventListener((estado) => {
       setConexao({
-        // isConnected pode vir null enquanto o estado não é conhecido
         conectado: estado.isConnected !== false,
         tipo: estado.type,
       });

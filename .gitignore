@@ -41,3 +41,6 @@ app-example
 # generated native folders
 /ios
 /android
+
+# credencial da conta de serviço do Firebase (usada só pelo seed)
+scripts/serviceAccount.json

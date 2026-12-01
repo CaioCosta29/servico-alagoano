@@ -1,7 +1,20 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 
+import type { Usuario } from '@/types';
+
+/**
+ * Usuário da sessão mock, o mesmo para qualquer login. Quando o login
+ * passar a ser o Firebase Auth, vem do usuarios/{uid}.
+ */
+const USUARIO_MOCK: Usuario = {
+  nome: 'Camila Nogueira',
+  email: 'camila.nogueira@exemplo.com',
+  iniciais: 'CN',
+};
+
 type Sessao = {
   estaLogado: boolean;
+  usuario: Usuario;
   entrar: () => void;
   sair: () => void;
 };
@@ -14,6 +27,7 @@ export function SessaoProvider({ children }: { children: ReactNode }) {
   const valor = useMemo<Sessao>(
     () => ({
       estaLogado,
+      usuario: USUARIO_MOCK,
       entrar: () => setEstaLogado(true),
       sair: () => setEstaLogado(false),
     }),

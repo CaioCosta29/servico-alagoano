@@ -16,7 +16,3 @@ export const categorias: Categoria[] = [
   { id: '13', nome: 'Barbeiro', slug: 'barbeiro-cabeleireiro', localExecucao: 'NO_PROFISSIONAL', icone: 'cut-outline' },
   { id: '14', nome: 'Costureira', slug: 'costureira', localExecucao: 'NO_PROFISSIONAL', icone: 'shirt-outline' },
 ];
-
-export function acharCategoria(slug: string): Categoria | undefined {
-  return categorias.find((categoria) => categoria.slug === slug);
-}

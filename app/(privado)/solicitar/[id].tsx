@@ -1,9 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Botao } from '@/design-system/Botao';
@@ -13,8 +13,8 @@ import { EstadoVazio } from '@/design-system/EstadoVazio';
 import { alvoToque, cor, espaco, raio, tipografia } from '@/design-system/tokens';
 import { solicitacaoSchema, type SolicitacaoSchema } from '@/features/solicitacao/schema';
 import { criarSolicitacao } from '@/features/solicitacao/serviceSolicitacao';
-import { acharProfissional } from '@/mocks/profissionais';
-import type { NivelUrgencia, Periodo } from '@/types';
+import { acharProfissional } from '@/features/profissional/serviceProfissional';
+import type { NivelUrgencia, Periodo, Profissional } from '@/types';
 
 const opcoesUrgencia: { valor: NivelUrgencia; rotulo: string }[] = [
   { valor: 'SEM_PRESSA', rotulo: 'Sem pressa' },
@@ -38,32 +38,88 @@ function mascaraData(valor: string): string {
   return `${digitos.slice(0, 2)}/${digitos.slice(2, 4)}/${digitos.slice(4)}`;
 }
 
+function CabecalhoTela({ titulo }: { titulo: string }) {
+  const margens = useSafeAreaInsets();
+
+  return (
+    <View style={[estilos.cabecalho, { paddingTop: margens.top + espaco.x2 }]}>
+      <Pressable
+        style={({ pressed }) => (pressed ? estilos.voltarPressionado : estilos.voltar)}
+        onPress={() => router.back()}
+        accessibilityRole="button"
+        accessibilityLabel="Voltar">
+        <Ionicons name="chevron-back" size={espaco.x6} color={cor.petroleo} />
+      </Pressable>
+      <Text style={estilos.tituloTela}>{titulo}</Text>
+    </View>
+  );
+}
+
+type Resultado = {
+  chave: string;
+  profissional: Profissional | undefined;
+  erro: boolean;
+};
+
+/**
+ * Carrega o profissional e só então monta o formulário: o useForm
+ * precisa do defaultValues já na criação, e a categoria inicial
+ * depende de quem foi carregado.
+ */
 export default function NovaSolicitacao() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const margens = useSafeAreaInsets();
-  const [enviada, setEnviada] = useState(false);
 
-  const profissional = acharProfissional(id);
+  const [tentativa, setTentativa] = useState(0);
+  const [resultado, setResultado] = useState<Resultado | null>(null);
 
-  const {
-    control,
-    handleSubmit,
-    formState: { isSubmitting },
-  } = useForm<SolicitacaoSchema>({
-    resolver: zodResolver(solicitacaoSchema),
-    mode: 'onBlur',
-    defaultValues: {
-      categoriaSlug: profissional?.categorias[0]?.slug ?? '',
-      descricao: '',
-      urgencia: 'ESTA_SEMANA',
-      dataPreferida: '',
-      periodo: 'MANHA',
-    },
-  });
+  const chave = `${id}#${tentativa}`;
+  const pronto = resultado !== null && resultado.chave === chave;
 
-  if (!profissional) {
+  useEffect(() => {
+    let ativo = true;
+
+    acharProfissional(id)
+      .then((encontrado) => {
+        if (ativo) setResultado({ chave, profissional: encontrado, erro: false });
+      })
+      .catch(() => {
+        if (ativo) setResultado({ chave, profissional: undefined, erro: true });
+      });
+
+    return () => {
+      ativo = false;
+    };
+  }, [id, chave]);
+
+  if (!pronto) {
     return (
       <View style={estilos.tela}>
+        <CabecalhoTela titulo="Nova solicitação" />
+        <View style={estilos.centralizado}>
+          <ActivityIndicator size="large" color={cor.petroleo} />
+        </View>
+      </View>
+    );
+  }
+
+  if (resultado.erro) {
+    return (
+      <View style={estilos.tela}>
+        <CabecalhoTela titulo="Nova solicitação" />
+        <EstadoVazio
+          icone="cloud-offline-outline"
+          titulo="Não foi possível carregar o profissional"
+          descricao="Verifique sua conexão e tente de novo."
+          acao={{ rotulo: 'Tentar novamente', onPress: () => setTentativa((valor) => valor + 1) }}
+        />
+      </View>
+    );
+  }
+
+  if (!resultado.profissional) {
+    return (
+      <View style={estilos.tela}>
+        <CabecalhoTela titulo="Nova solicitação" />
         <EstadoVazio
           icone="person-outline"
           titulo="Profissional não encontrado"
@@ -73,6 +129,28 @@ export default function NovaSolicitacao() {
       </View>
     );
   }
+
+  return <FormularioSolicitacao profissional={resultado.profissional} />;
+}
+
+function FormularioSolicitacao({ profissional }: { profissional: Profissional }) {
+  const [enviada, setEnviada] = useState(false);
+
+  const {
+    control,
+    handleSubmit,
+    formState: { isSubmitting },
+  } = useForm<SolicitacaoSchema>({
+    resolver: zodResolver(solicitacaoSchema),
+    mode: 'onBlur',
+    defaultValues: {
+      categoriaSlug: profissional.categorias[0]?.slug ?? '',
+      descricao: '',
+      urgencia: 'ESTA_SEMANA',
+      dataPreferida: '',
+      periodo: 'MANHA',
+    },
+  });
 
   const onSubmit = async (dados: SolicitacaoSchema) => {
     await criarSolicitacao(profissional, dados);
@@ -111,16 +189,7 @@ export default function NovaSolicitacao() {
 
   return (
     <View style={estilos.tela}>
-      <View style={[estilos.cabecalho, { paddingTop: margens.top + espaco.x2 }]}>
-        <Pressable
-          style={({ pressed }) => (pressed ? estilos.voltarPressionado : estilos.voltar)}
-          onPress={() => router.back()}
-          accessibilityRole="button"
-          accessibilityLabel="Voltar">
-          <Ionicons name="chevron-back" size={espaco.x6} color={cor.petroleo} />
-        </Pressable>
-        <Text style={estilos.tituloTela}>Nova solicitação</Text>
-      </View>
+      <CabecalhoTela titulo="Nova solicitação" />
 
       <ScrollView contentContainerStyle={estilos.conteudo} keyboardShouldPersistTaps="handled">
         <View style={estilos.resumo}>
@@ -268,6 +337,11 @@ const estilos = StyleSheet.create({
     ...tipografia.subtitulo,
     fontWeight: '700',
     color: cor.grafite,
+  },
+  centralizado: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   conteudo: {
     gap: espaco.x4,

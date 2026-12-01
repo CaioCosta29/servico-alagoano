@@ -1,13 +1,43 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { EstadoVazio } from '@/design-system/EstadoVazio';
 import { alvoToque, cor, espaco, raio, tipografia } from '@/design-system/tokens';
-import { categorias } from '@/mocks/categorias';
+import { listarCategorias } from '@/features/catalogo/serviceCatalogo';
+import type { Categoria } from '@/types';
+
+type Resultado = { tentativa: number; categorias: Categoria[]; erro: boolean };
 
 export default function Inicio() {
   const margens = useSafeAreaInsets();
+
+  const [tentativa, setTentativa] = useState(0);
+  const [resultado, setResultado] = useState<Resultado | null>(null);
+
+  useEffect(() => {
+    let ativo = true;
+
+    listarCategorias()
+      .then((categorias) => {
+        if (ativo) setResultado({ tentativa, categorias, erro: false });
+      })
+      .catch(() => {
+        if (ativo) setResultado({ tentativa, categorias: [], erro: true });
+      });
+
+    return () => {
+      ativo = false;
+    };
+  }, [tentativa]);
+
+  // Carregando é derivado: vale enquanto o resultado em mãos não for o
+  // da tentativa atual. Evita setState síncrono dentro do efeito.
+  const pronto = resultado !== null && resultado.tentativa === tentativa;
+  const erro = pronto && resultado.erro;
+  const categorias = pronto ? resultado.categorias : [];
 
   return (
     <View style={estilos.tela}>
@@ -25,30 +55,51 @@ export default function Inicio() {
         </Pressable>
       </View>
 
-      <FlatList
-        data={categorias}
-        keyExtractor={(categoria) => categoria.id}
-        numColumns={2}
-        columnWrapperStyle={estilos.coluna}
-        ItemSeparatorComponent={() => <View style={estilos.separador} />}
-        contentContainerStyle={estilos.conteudo}
-        ListHeaderComponent={<Text style={estilos.secao}>Categorias</Text>}
-        showsVerticalScrollIndicator={false}
-        renderItem={({ item: categoria }) => (
-          <Pressable
-            style={({ pressed }) => (pressed ? estilos.cartaoPressionado : estilos.cartao)}
-            onPress={() => router.push(`/busca/${categoria.slug}`)}
-            accessibilityRole="button"
-            accessibilityLabel={categoria.nome}>
-            <Ionicons
-              name={categoria.icone as keyof typeof Ionicons.glyphMap}
-              size={espaco.x6}
-              color={cor.petroleo}
+      {!pronto ? (
+        <View style={estilos.centralizado}>
+          <ActivityIndicator size="large" color={cor.petroleo} />
+          <Text style={estilos.textoApoio}>Carregando categorias…</Text>
+        </View>
+      ) : erro ? (
+        <EstadoVazio
+          icone="cloud-offline-outline"
+          titulo="Não foi possível carregar as categorias"
+          descricao="Verifique sua conexão e tente de novo."
+          acao={{ rotulo: 'Tentar novamente', onPress: () => setTentativa((valor) => valor + 1) }}
+        />
+      ) : (
+        <FlatList
+          data={categorias}
+          keyExtractor={(categoria) => categoria.id}
+          numColumns={2}
+          columnWrapperStyle={estilos.coluna}
+          ItemSeparatorComponent={() => <View style={estilos.separador} />}
+          contentContainerStyle={estilos.conteudo}
+          ListHeaderComponent={<Text style={estilos.secao}>Categorias</Text>}
+          ListEmptyComponent={
+            <EstadoVazio
+              icone="grid-outline"
+              titulo="Nenhuma categoria disponível"
+              descricao="Ainda não há categorias cadastradas. Volte daqui a pouco."
             />
-            <Text style={estilos.nomeCategoria}>{categoria.nome}</Text>
-          </Pressable>
-        )}
-      />
+          }
+          showsVerticalScrollIndicator={false}
+          renderItem={({ item: categoria }) => (
+            <Pressable
+              style={({ pressed }) => (pressed ? estilos.cartaoPressionado : estilos.cartao)}
+              onPress={() => router.push(`/busca/${categoria.slug}`)}
+              accessibilityRole="button"
+              accessibilityLabel={categoria.nome}>
+              <Ionicons
+                name={categoria.icone as keyof typeof Ionicons.glyphMap}
+                size={espaco.x6}
+                color={cor.petroleo}
+              />
+              <Text style={estilos.nomeCategoria}>{categoria.nome}</Text>
+            </Pressable>
+          )}
+        />
+      )}
     </View>
   );
 }
@@ -108,7 +159,18 @@ const estilos = StyleSheet.create({
     ...tipografia.corpo,
     color: cor.cinza,
   },
+  centralizado: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: espaco.x3,
+  },
+  textoApoio: {
+    ...tipografia.corpo,
+    color: cor.cinza,
+  },
   conteudo: {
+    flexGrow: 1,
     paddingHorizontal: espaco.x5,
     paddingBottom: espaco.x6,
   },

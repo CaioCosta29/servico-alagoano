@@ -31,24 +31,23 @@ export type CriteriosAvaliacao = {
   comunicacao: number;
 };
 
-export type Avaliacao = {
-  media: number;
-  total: number;
-  criterios: CriteriosAvaliacao;
-};
-
+/**
+ * Profissional como a tela o consome. Os nomes de categoria e bairro já
+ * vêm resolvidos pelo service. Contato (telefone, WhatsApp) não existe
+ * aqui de propósito: só é liberado depois do aceite (RN-03).
+ */
 export type Profissional = {
   id: string;
   nome: string;
   iniciais: string;
   verificado: boolean;
   categorias: CategoriaAtendida[];
-  /** Bairros que ele ATENDE. Nunca o endereço dele (RNF-06). */
+  /** Nomes dos bairros que ele ATENDE. Nunca o endereço dele (RNF-06). */
   bairrosAtendidos: string[];
-  avaliacao?: Avaliacao;
-  indicacoes?: number;
-  /** Só sai do modelo depois do aceite (RN-03). */
-  telefone: string;
+  mediaAvaliacoes: number | null;
+  totalAvaliacoes: number;
+  criterios: CriteriosAvaliacao | null;
+  indicacoes: number;
 };
 
 export type Usuario = {

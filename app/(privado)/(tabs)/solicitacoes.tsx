@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Badge, type TomBadge } from '@/design-system/Badge';
 import { EstadoVazio } from '@/design-system/EstadoVazio';
 import { alvoToque, cor, espaco, raio, tipografia } from '@/design-system/tokens';
-import { listarSolicitacoes } from '@/mocks/solicitacoes';
+import { listarSolicitacoes } from '@/features/solicitacao/serviceSolicitacao';
 import type { Solicitacao, StatusSolicitacao } from '@/types';
 
 const rotuloStatus: Record<StatusSolicitacao, string> = {
