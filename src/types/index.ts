@@ -56,22 +56,27 @@ export type Usuario = {
   iniciais: string;
 };
 
-export type StatusSolicitacao = 'AGUARDANDO' | 'ACEITA' | 'RECUSADA' | 'EXPIRADA';
+/** Os valores gravados no Firestore. */
+export type StatusSolicitacao = 'AGUARDANDO' | 'ACEITA' | 'RECUSADA' | 'CANCELADA';
+
+/** EXPIRADA nunca é gravada: é calculada na leitura (RN-06). */
+export type StatusEfetivo = StatusSolicitacao | 'EXPIRADA';
 
 export type Solicitacao = {
   id: string;
+  clienteId: string;
   profissionalId: string;
   profissionalNome: string;
-  profissionalIniciais: string;
+  categoriaId: string;
+  /** Resolvido pelo service a partir do categoriaId. */
   categoriaNome: string;
   descricao: string;
   urgencia: NivelUrgencia;
   dataPreferida: string;
   periodo: Periodo;
-  criadaEm: string;
   status: StatusSolicitacao;
-  motivoRecusa?: string;
-  /** Preenchidos apenas quando o status é ACEITA (RN-03). */
-  telefoneContato?: string;
-  dataConfirmada?: string;
+  criadaEm: Date;
+  expiraEm: Date;
+  /** Telefone. Preenchido apenas quando ACEITA (RN-03). */
+  contatoProfissional: string | null;
 };

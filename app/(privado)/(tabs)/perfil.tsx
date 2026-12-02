@@ -1,12 +1,87 @@
+import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Botao } from '@/design-system/Botao';
+import { CampoTexto } from '@/design-system/CampoTexto';
 import { ItemLista } from '@/design-system/ItemLista';
 import { cor, espaco, raio, tipografia } from '@/design-system/tokens';
+import { exclusaoSchema, type ExclusaoSchema } from '@/features/autenticacao/schema';
 import { useSessao } from '@/features/autenticacao/SessaoContext';
 import { rotuloConexao, useConexao } from '@/features/rede/useConexao';
+
+function ExcluirConta() {
+  const { excluirConta } = useSessao();
+  const { conectado } = useConexao();
+  const [aberto, setAberto] = useState(false);
+
+  const {
+    control,
+    handleSubmit,
+    reset,
+    setError,
+    formState: { isSubmitting, errors },
+  } = useForm<ExclusaoSchema>({
+    resolver: zodResolver(exclusaoSchema),
+    defaultValues: { senha: '' },
+  });
+
+  const confirmar = async ({ senha }: ExclusaoSchema) => {
+    try {
+      await excluirConta(senha);
+    } catch (erro) {
+      setError('root', { message: (erro as Error).message });
+    }
+  };
+
+  const desistir = () => {
+    reset();
+    setAberto(false);
+  };
+
+  if (!aberto) {
+    return (
+      <Botao titulo="Excluir minha conta" variante="secundario" onPress={() => setAberto(true)} />
+    );
+  }
+
+  return (
+    <View style={estilos.destaque}>
+      <Text style={estilos.chamada}>Excluir sua conta?</Text>
+      <Text style={estilos.apoio}>
+        Isso é irreversível. Serão apagados seu cadastro (nome, e-mail e aceite dos termos), todas
+        as suas solicitações, em qualquer situação, e seu acesso ao aplicativo.
+      </Text>
+
+      <CampoTexto
+        control={control}
+        name="senha"
+        rotulo="Digite sua senha para confirmar"
+        autoCapitalize="none"
+        autoComplete="current-password"
+        secureTextEntry
+      />
+
+      {!conectado ? <Text style={estilos.falha}>Sem conexão. A exclusão só funciona online.</Text> : null}
+
+      {errors.root ? (
+        <Text style={estilos.falha} accessibilityRole="alert">
+          {errors.root.message}
+        </Text>
+      ) : null}
+
+      <Botao
+        titulo={isSubmitting ? 'Excluindo…' : 'Excluir definitivamente'}
+        desabilitado={isSubmitting || !conectado}
+        onPress={handleSubmit(confirmar)}
+      />
+      <Botao titulo="Manter minha conta" variante="secundario" onPress={desistir} />
+    </View>
+  );
+}
 
 export default function Perfil() {
   const { sair, usuario } = useSessao();
@@ -26,7 +101,9 @@ export default function Perfil() {
         estilos.conteudo,
         { paddingTop: margens.top + espaco.x6, paddingBottom: espaco.x8 },
       ]}
-      showsVerticalScrollIndicator={false}>
+      showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets>
       <View style={estilos.cabecalho}>
         <View style={estilos.avatar}>
           <Text style={estilos.iniciais}>{usuario.iniciais}</Text>
@@ -86,12 +163,24 @@ export default function Perfil() {
         </View>
       </View>
 
+      <ItemLista
+        rotulo="Termos e privacidade"
+        icone="document-text-outline"
+        onPress={() => router.push('/termos')}
+      />
+
       <Botao titulo="Sair" variante="secundario" onPress={sair} />
+
+      <ExcluirConta />
     </ScrollView>
   );
 }
 
 const estilos = StyleSheet.create({
+  falha: {
+    ...tipografia.apoio,
+    color: cor.erro,
+  },
   tela: {
     flex: 1,
     backgroundColor: cor.areia,

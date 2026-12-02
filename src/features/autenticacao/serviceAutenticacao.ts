@@ -1,6 +1,8 @@
 import {
   createUserWithEmailAndPassword,
   deleteUser,
+  EmailAuthProvider,
+  reauthenticateWithCredential,
   onIdTokenChanged,
   signInWithEmailAndPassword,
   signOut,
@@ -8,6 +10,8 @@ import {
 } from 'firebase/auth';
 import { doc, runTransaction, serverTimestamp } from 'firebase/firestore';
 
+import { VERSAO_TERMOS } from '@/features/autenticacao/schema';
+import { excluirTodasDoUsuario } from '@/features/solicitacao/serviceSolicitacao';
 import { auth, db } from '@/lib/firebase';
 import type { Usuario } from '@/types';
 
@@ -62,7 +66,13 @@ export async function cadastrar(nome: string, email: string, senha: string): Pro
     // para sempre; a transação falha, e dá para desfazer a conta.
     const referencia = doc(db, 'usuarios', conta.uid);
     await runTransaction(db, async (transacao) => {
-      transacao.set(referencia, { nome, email: conta.email, criadoEm: serverTimestamp() });
+      transacao.set(referencia, {
+        nome,
+        email: conta.email,
+        criadoEm: serverTimestamp(),
+        aceiteTermosEm: serverTimestamp(),
+        versaoTermos: VERSAO_TERMOS,
+      });
     });
   } catch (erro) {
     const traduzido = traduzirErro(erro);
@@ -75,6 +85,46 @@ export async function cadastrar(nome: string, email: string, senha: string): Pro
   // Renova o token para o observador receber o nome. A conta já está
   // completa, então uma falha aqui não desfaz o cadastro.
   await conta.getIdToken(true).catch(traduzirErro);
+}
+
+/** Na exclusão, os mesmos códigos pedem outras mensagens. */
+function traduzirErroDeExclusao(erro: unknown): Error {
+  const codigo = (erro as { code?: string }).code ?? 'sem-codigo';
+
+  if (codigo === 'auth/invalid-credential' || codigo === 'auth/wrong-password') {
+    console.warn('[serviceAutenticacao]', codigo);
+    return new Error('Senha incorreta.');
+  }
+
+  // 'unavailable' é o Firestore sem conexão.
+  if (codigo === 'unavailable' || codigo === 'auth/network-request-failed') {
+    console.warn('[serviceAutenticacao]', codigo);
+    return new Error('Falha de rede. Verifique a internet e tente de novo.');
+  }
+
+  return traduzirErro(erro);
+}
+
+/**
+ * LGPD art. 18. A conta vai por último: sem ela, as regras não deixariam
+ * mais apagar os dados. Se falhar no meio, repetir a exclusão conclui.
+ */
+export async function excluirConta(senha: string): Promise<void> {
+  const conta = auth.currentUser;
+
+  try {
+    if (!conta?.email) throw new Error('Sem usuário autenticado.');
+
+    await reauthenticateWithCredential(conta, EmailAuthProvider.credential(conta.email, senha));
+    await excluirTodasDoUsuario(conta.uid);
+    // Transação: sem conexão ela falha, em vez de ficar pendente.
+    await runTransaction(db, async (transacao) => {
+      transacao.delete(doc(db, 'usuarios', conta.uid));
+    });
+    await deleteUser(conta);
+  } catch (erro) {
+    throw traduzirErroDeExclusao(erro);
+  }
 }
 
 export function sair(): Promise<void> {

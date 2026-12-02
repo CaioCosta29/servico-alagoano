@@ -8,9 +8,11 @@ import { CampoTexto } from '@/design-system/CampoTexto';
 import { FundoAutenticacao } from '@/features/autenticacao/FundoAutenticacao';
 import { alvoToque, cor, espaco, raio, tipografia } from '@/design-system/tokens';
 import { entrar } from '@/features/autenticacao/serviceAutenticacao';
+import { useSessao } from '@/features/autenticacao/SessaoContext';
 import { loginSchema, LoginSchema } from '@/features/autenticacao/schema';
 
 export default function Login() {
+  const { aviso } = useSessao();
   const {control, handleSubmit, setError, formState: { isSubmitting, errors }} = useForm<LoginSchema>({
     resolver: zodResolver(loginSchema),
     mode: 'onBlur',
@@ -33,6 +35,12 @@ export default function Login() {
       <Text style={estilos.subtitulo}>
         Acesse sua conta para encontrar profissionais perto de você.
       </Text>
+
+      {aviso ? (
+        <Text style={estilos.aviso} accessibilityRole="alert">
+          {aviso}
+        </Text>
+      ) : null}
 
       <CampoTexto
         control={control}
@@ -85,6 +93,15 @@ const link = {
 } as const;
 
 const estilos = StyleSheet.create({
+  aviso: {
+    ...tipografia.rotulo,
+    color: cor.grafite,
+    padding: espaco.x3,
+    marginBottom: espaco.x4,
+    borderWidth: 1,
+    borderColor: cor.sucesso,
+    borderRadius: raio.medio,
+  },
   erro: {
     ...tipografia.apoio,
     color: cor.erro,

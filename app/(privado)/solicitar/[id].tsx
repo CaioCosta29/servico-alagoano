@@ -11,6 +11,8 @@ import { CampoTexto } from '@/design-system/CampoTexto';
 import { Chip } from '@/design-system/Chip';
 import { EstadoVazio } from '@/design-system/EstadoVazio';
 import { alvoToque, cor, espaco, raio, tipografia } from '@/design-system/tokens';
+import { useConexao } from '@/features/rede/useConexao';
+import { HORAS_ATE_EXPIRAR } from '@/features/solicitacao/dominio';
 import { solicitacaoSchema, type SolicitacaoSchema } from '@/features/solicitacao/schema';
 import { criarSolicitacao } from '@/features/solicitacao/serviceSolicitacao';
 import { acharProfissional } from '@/features/profissional/serviceProfissional';
@@ -135,11 +137,13 @@ export default function NovaSolicitacao() {
 
 function FormularioSolicitacao({ profissional }: { profissional: Profissional }) {
   const [enviada, setEnviada] = useState(false);
+  const { conectado } = useConexao();
 
   const {
     control,
     handleSubmit,
-    formState: { isSubmitting },
+    setError,
+    formState: { isSubmitting, errors },
   } = useForm<SolicitacaoSchema>({
     resolver: zodResolver(solicitacaoSchema),
     mode: 'onBlur',
@@ -153,8 +157,12 @@ function FormularioSolicitacao({ profissional }: { profissional: Profissional })
   });
 
   const onSubmit = async (dados: SolicitacaoSchema) => {
-    await criarSolicitacao(profissional, dados);
-    setEnviada(true);
+    try {
+      await criarSolicitacao(profissional, dados);
+      setEnviada(true);
+    } catch {
+      setError('root', { message: 'Não foi possível enviar. Tente de novo.' });
+    }
   };
 
   if (enviada) {
@@ -167,8 +175,8 @@ function FormularioSolicitacao({ profissional }: { profissional: Profissional })
 
           <Text style={estilos.tituloConfirmacao}>Solicitação enviada</Text>
           <Text style={estilos.apoioConfirmacao}>
-            {profissional.nome} recebeu seu pedido e costuma responder em até 24 horas. Você é
-            avisado assim que houver resposta.
+            Seu pedido para {profissional.nome} foi registrado. Sem resposta em{' '}
+            {HORAS_ATE_EXPIRAR} horas, ele expira.
           </Text>
 
           <View style={estilos.acoesConfirmacao}>
@@ -296,10 +304,20 @@ function FormularioSolicitacao({ profissional }: { profissional: Profissional })
           O profissional confirma a data ao aceitar a solicitação.
         </Text>
 
+        {!conectado ? (
+          <Text style={estilos.erro}>Sem conexão. O envio só funciona online.</Text>
+        ) : null}
+
+        {errors.root ? (
+          <Text style={estilos.erro} accessibilityRole="alert">
+            {errors.root.message}
+          </Text>
+        ) : null}
+
         <Botao
           titulo={isSubmitting ? 'Enviando…' : 'Enviar solicitação'}
           onPress={handleSubmit(onSubmit)}
-          desabilitado={isSubmitting}
+          desabilitado={isSubmitting || !conectado}
         />
       </ScrollView>
     </View>

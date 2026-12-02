@@ -1,123 +1,245 @@
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  getDocsFromServer,
+  onSnapshot,
+  orderBy,
+  query,
+  runTransaction,
+  serverTimestamp,
+  Timestamp,
+  updateDoc,
+  where,
+  type DocumentSnapshot,
+} from 'firebase/firestore';
+
+import { listarCategorias } from '@/features/catalogo/serviceCatalogo';
+import {
+  calcularExpiracao,
+  contatoVisivel,
+  podeCancelar,
+  podeExcluir,
+} from '@/features/solicitacao/dominio';
 import type { SolicitacaoSchema } from '@/features/solicitacao/schema';
+import { auth, db, registrarErro } from '@/lib/firebase';
 import type { Profissional, Solicitacao } from '@/types';
 
+const COLECAO = 'solicitacoes';
+
+/** Quanto esperar o servidor antes de desistir de uma leitura. */
+const ESPERA_MAXIMA_MS = 10_000;
+
+function uidAtual(): string {
+  const uid = auth.currentUser?.uid;
+  if (!uid) throw new Error('Sem usuário autenticado.');
+
+  return uid;
+}
+
+/** As categorias só dão o nome de exibição; sem elas, vale o id. */
+async function nomesDeCategoria(): Promise<Map<string, string>> {
+  const categorias = await listarCategorias().catch(() => []);
+
+  return new Map(categorias.map((categoria) => [categoria.slug, categoria.nome]));
+}
+
+function paraSolicitacao(documento: DocumentSnapshot, nomes: Map<string, string>): Solicitacao {
+  // 'estimate': logo após criar, o serverTimestamp ainda não voltou.
+  const dados = documento.data({ serverTimestamps: 'estimate' })!;
+  const status = dados.status as Solicitacao['status'];
+
+  return {
+    id: documento.id,
+    clienteId: dados.clienteId,
+    profissionalId: dados.profissionalId,
+    profissionalNome: dados.profissionalNome,
+    categoriaId: dados.categoriaId,
+    categoriaNome: nomes.get(dados.categoriaId) ?? dados.categoriaId,
+    descricao: dados.descricao,
+    urgencia: dados.urgencia,
+    dataPreferida: dados.dataPreferida,
+    periodo: dados.periodo,
+    status,
+    criadaEm: (dados.criadaEm as Timestamp).toDate(),
+    expiraEm: (dados.expiraEm as Timestamp).toDate(),
+    contatoProfissional: contatoVisivel({ status }) ? dados.contatoProfissional : null,
+  };
+}
+
 /**
- * As solicitações ainda NÃO estão no Firestore: vivem em memória, aqui
- * dentro, e somem ao reiniciar o app. As telas só conhecem as funções
- * exportadas, então a migração troca o corpo deste arquivo e mais nada.
- *
- * O telefoneContato da solicitação aceita é o único contato que existe
- * no app, e só aparece no status ACEITA (RN-03).
+ * Liga um listener ao vivo. Cache vazio significa "ainda não sei", então
+ * não é entregue à tela; se o servidor não responder a tempo, é erro.
  */
+function observar<T>(
+  assinar: (
+    nomes: Map<string, string>,
+    entregar: (valor: T) => void,
+    falhar: (erro: unknown) => void,
+  ) => () => void,
+  aoMudar: (valor: T) => void,
+  aoFalhar: () => void,
+): () => void {
+  let cancelado = false;
+  let cancelar = () => {};
 
-/** Atraso artificial para os estados de carregamento ficarem visíveis. */
-const ATRASO_MS = 600;
+  const falhar = (erro: unknown) => {
+    clearTimeout(limite);
+    if (cancelado) return;
+    registrarErro('serviceSolicitacao', erro);
+    aoFalhar();
+  };
 
-const solicitacoes: Solicitacao[] = [
-  {
-    id: '1',
-    profissionalId: '1',
-    profissionalNome: 'Rogério Santos',
-    profissionalIniciais: 'RS',
-    categoriaNome: 'Eletricista',
-    descricao:
-      'O chuveiro do banheiro da suíte parou de esquentar depois de um apagão. O disjuntor não desarma.',
-    urgencia: 'ESTA_SEMANA',
-    dataPreferida: '16/10/2026',
-    periodo: 'TARDE',
-    criadaEm: '12/10/2026',
-    status: 'AGUARDANDO',
-  },
-  {
-    id: '2',
-    profissionalId: '8',
-    profissionalNome: 'Maria das Graças',
-    profissionalIniciais: 'MG',
-    categoriaNome: 'Diarista',
-    descricao:
-      'Faxina completa em apartamento de dois quartos, incluindo limpeza de janelas e geladeira.',
-    urgencia: 'SEM_PRESSA',
-    dataPreferida: '14/10/2026',
-    periodo: 'MANHA',
-    criadaEm: '09/10/2026',
-    status: 'ACEITA',
-    telefoneContato: '(82) 99210-8877',
-    dataConfirmada: '14/10/2026, pela manhã',
-  },
-  {
-    id: '3',
-    profissionalId: '4',
-    profissionalNome: 'Jailson Barros',
-    profissionalIniciais: 'JB',
-    categoriaNome: 'Eletricista',
-    descricao: 'Instalação de dois pontos de ar-condicionado split na sala e no quarto.',
-    urgencia: 'AGORA',
-    dataPreferida: '04/10/2026',
-    periodo: 'MANHA',
-    criadaEm: '03/10/2026',
-    status: 'RECUSADA',
-    motivoRecusa: 'Agenda cheia na data pedida.',
-  },
-  {
-    id: '4',
-    profissionalId: '12',
-    profissionalNome: 'Severino Gomes',
-    profissionalIniciais: 'SG',
-    categoriaNome: 'Encanador',
-    descricao: 'Vazamento embaixo da pia da cozinha, pingando desde ontem.',
-    urgencia: 'ESTA_SEMANA',
-    dataPreferida: '23/09/2026',
-    periodo: 'NOITE',
-    criadaEm: '21/09/2026',
-    status: 'EXPIRADA',
-  },
-];
+  const limite = setTimeout(
+    () => falhar(Object.assign(new Error('Sem resposta do servidor.'), { code: 'sem-resposta' })),
+    ESPERA_MAXIMA_MS,
+  );
 
-function hoje(): string {
-  const agora = new Date();
-  const dia = String(agora.getDate()).padStart(2, '0');
-  const mes = String(agora.getMonth() + 1).padStart(2, '0');
-  return `${dia}/${mes}/${agora.getFullYear()}`;
+  nomesDeCategoria()
+    .then((nomes) => {
+      if (cancelado) return;
+
+      cancelar = assinar(
+        nomes,
+        (valor) => {
+          clearTimeout(limite);
+          aoMudar(valor);
+        },
+        falhar,
+      );
+    })
+    .catch(falhar);
+
+  return () => {
+    cancelado = true;
+    clearTimeout(limite);
+    cancelar();
+  };
 }
 
-export function listarSolicitacoes(): Promise<Solicitacao[]> {
-  return new Promise((resolve) => {
-    setTimeout(() => resolve([...solicitacoes]), ATRASO_MS);
-  });
+/** Solicitações do usuário atual, mais recentes primeiro, ao vivo. */
+export function observarSolicitacoes(
+  aoMudar: (itens: Solicitacao[]) => void,
+  aoFalhar: () => void,
+): () => void {
+  return observar<Solicitacao[]>(
+    (nomes, entregar, falhar) =>
+      onSnapshot(
+        query(
+          collection(db, COLECAO),
+          where('clienteId', '==', uidAtual()),
+          orderBy('criadaEm', 'desc'),
+        ),
+        { includeMetadataChanges: true },
+        (snapshot) => {
+          if (snapshot.metadata.fromCache && snapshot.empty) return;
+          entregar(snapshot.docs.map((documento) => paraSolicitacao(documento, nomes)));
+        },
+        falhar,
+      ),
+    aoMudar,
+    aoFalhar,
+  );
 }
 
-export function buscarSolicitacao(id: string): Promise<Solicitacao | undefined> {
-  return new Promise((resolve) => {
-    setTimeout(() => resolve(solicitacoes.find((item) => item.id === id)), ATRASO_MS);
-  });
+/** Uma solicitação, ao vivo. `null` quando não existe ou não é sua. */
+export function observarSolicitacao(
+  id: string,
+  aoMudar: (solicitacao: Solicitacao | null) => void,
+  aoFalhar: () => void,
+): () => void {
+  return observar<Solicitacao | null>(
+    (nomes, entregar, falhar) =>
+      onSnapshot(
+        doc(db, COLECAO, id),
+        { includeMetadataChanges: true },
+        (documento) => {
+          if (documento.metadata.fromCache && !documento.exists()) return;
+          entregar(documento.exists() ? paraSolicitacao(documento, nomes) : null);
+        },
+        (erro) => {
+          // A regra de leitura olha o clienteId do documento: id
+          // inexistente também chega como permission-denied.
+          if (erro.code === 'permission-denied') entregar(null);
+          else falhar(erro);
+        },
+      ),
+    aoMudar,
+    aoFalhar,
+  );
 }
 
-export function criarSolicitacao(
+/** RF-18. Nasce AGUARDANDO e sem contato: o firestore.rules exige. */
+export async function criarSolicitacao(
   profissional: Profissional,
   dados: SolicitacaoSchema,
-): Promise<Solicitacao> {
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      const categoria = profissional.categorias.find(
-        (item) => item.slug === dados.categoriaSlug,
-      );
+): Promise<void> {
+  try {
+    await addDoc(collection(db, COLECAO), {
+      clienteId: uidAtual(),
+      profissionalId: profissional.id,
+      profissionalNome: profissional.nome,
+      categoriaId: dados.categoriaSlug,
+      descricao: dados.descricao,
+      urgencia: dados.urgencia,
+      dataPreferida: dados.dataPreferida,
+      periodo: dados.periodo,
+      status: 'AGUARDANDO',
+      criadaEm: serverTimestamp(),
+      // O Firestore não soma sobre serverTimestamp: vem do relógio do aparelho.
+      expiraEm: Timestamp.fromDate(calcularExpiracao(new Date())),
+      contatoProfissional: null,
+    });
+  } catch (erro) {
+    registrarErro('serviceSolicitacao', erro);
+    throw erro;
+  }
+}
 
-      const nova: Solicitacao = {
-        id: String(Date.now()),
-        profissionalId: profissional.id,
-        profissionalNome: profissional.nome,
-        profissionalIniciais: profissional.iniciais,
-        categoriaNome: categoria?.nome ?? '',
-        descricao: dados.descricao,
-        urgencia: dados.urgencia,
-        dataPreferida: dados.dataPreferida,
-        periodo: dados.periodo,
-        criadaEm: hoje(),
-        status: 'AGUARDANDO',
-      };
+export async function cancelarSolicitacao(solicitacao: Solicitacao): Promise<void> {
+  if (!podeCancelar(solicitacao, new Date())) {
+    throw new Error('Esta solicitação não pode mais ser cancelada.');
+  }
 
-      solicitacoes.unshift(nova);
-      resolve(nova);
-    }, ATRASO_MS);
-  });
+  try {
+    await updateDoc(doc(db, COLECAO, solicitacao.id), { status: 'CANCELADA' });
+  } catch (erro) {
+    registrarErro('serviceSolicitacao', erro);
+    throw erro;
+  }
+}
+
+export async function excluirSolicitacao(solicitacao: Solicitacao): Promise<void> {
+  if (!podeExcluir(solicitacao, new Date())) {
+    throw new Error('Esta solicitação não pode ser excluída.');
+  }
+
+  try {
+    await deleteDoc(doc(db, COLECAO, solicitacao.id));
+  } catch (erro) {
+    registrarErro('serviceSolicitacao', erro);
+    throw erro;
+  }
+}
+
+/** Limite de escritas de uma transação do Firestore. */
+const ESCRITAS_POR_TRANSACAO = 500;
+
+/**
+ * Para a exclusão de conta: apaga TODAS, em qualquer status, sem passar
+ * por podeExcluir. Lê do servidor, porque o cache pode estar incompleto.
+ */
+export async function excluirTodasDoUsuario(uid: string): Promise<void> {
+  const { docs } = await getDocsFromServer(
+    query(collection(db, COLECAO), where('clienteId', '==', uid)),
+  );
+
+  for (let inicio = 0; inicio < docs.length; inicio += ESCRITAS_POR_TRANSACAO) {
+    const lote = docs.slice(inicio, inicio + ESCRITAS_POR_TRANSACAO);
+
+    await runTransaction(db, async (transacao) => {
+      lote.forEach((documento) => transacao.delete(documento.ref));
+    });
+  }
 }

@@ -90,3 +90,11 @@ export function categoriaDoProfissional(
 ): CategoriaAtendida | undefined {
   return profissional.categorias.find((categoria) => categoria.slug === slug);
 }
+
+/** Primeira letra do primeiro e do último nome: "Maria das Graças" → "MG". */
+export function iniciais(nome: string): string {
+  const partes = nome.trim().split(/\s+/);
+  const ultima = partes.length > 1 ? partes[partes.length - 1][0] : '';
+
+  return ((partes[0]?.[0] ?? '') + ultima).toUpperCase();
+}

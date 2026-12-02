@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Botao } from '@/design-system/Botao';
@@ -18,7 +18,7 @@ export default function Cadastro() {
   const {control, handleSubmit, setError, formState: { isSubmitting, errors }} = useForm<CadastroSchema>({
     resolver: zodResolver(cadastroSchema),
     mode: 'onBlur',
-    defaultValues: { nome: '', email: '', senha: '', confirmarSenha: '' },
+    defaultValues: { nome: '', email: '', senha: '', confirmarSenha: '', aceitouTermos: false },
   });
 
   const irParaLogin = () => {
@@ -105,6 +105,40 @@ export default function Cadastro() {
         secureTextEntry
       />
 
+      <Controller
+        control={control}
+        name="aceitouTermos"
+        render={({ field: { onChange, value }, fieldState: { error } }) => (
+          <View style={estilos.termos}>
+            <Pressable
+              style={estilos.aceite}
+              onPress={() => onChange(!value)}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: value }}
+              aria-checked={value}
+              accessibilityLabel="Li e aceito os termos de uso e a política de privacidade">
+              <Ionicons
+                name={value ? 'checkbox' : 'square-outline'}
+                size={espaco.x6}
+                color={error ? cor.erro : cor.petroleo}
+              />
+              <Text style={estilos.textoAceite}>
+                Li e aceito os termos de uso e a política de privacidade
+              </Text>
+            </Pressable>
+
+            <Pressable
+              style={({ pressed }) => (pressed ? estilos.linkPressionado : estilos.link)}
+              onPress={() => router.push('/termos')}
+              accessibilityRole="link">
+              <Text style={estilos.textoLink}>Ler os termos e a política</Text>
+            </Pressable>
+
+            {error ? <Text style={estilos.erro}>{error.message}</Text> : null}
+          </View>
+        )}
+      />
+
       {errors.root ? (
         <Text style={estilos.erro} accessibilityRole="alert">
           {errors.root.message}
@@ -137,6 +171,20 @@ const link = {
 } as const;
 
 const estilos = StyleSheet.create({
+  termos: {
+    marginBottom: espaco.x3,
+  },
+  aceite: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: espaco.x3,
+    minHeight: alvoToque,
+  },
+  textoAceite: {
+    ...tipografia.rotulo,
+    flex: 1,
+    color: cor.grafite,
+  },
   erro: {
     ...tipografia.apoio,
     color: cor.erro,

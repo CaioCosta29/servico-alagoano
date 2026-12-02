@@ -16,20 +16,34 @@ import { Badge, type TomBadge } from '@/design-system/Badge';
 import { Botao } from '@/design-system/Botao';
 import { EstadoVazio } from '@/design-system/EstadoVazio';
 import { alvoToque, cor, espaco, raio, tipografia } from '@/design-system/tokens';
-import { buscarSolicitacao } from '@/features/solicitacao/serviceSolicitacao';
-import type { Periodo, Solicitacao, StatusSolicitacao } from '@/types';
+import { iniciais } from '@/features/profissional/dominio';
+import {
+  contatoVisivel,
+  formatarData,
+  podeCancelar,
+  podeExcluir,
+  statusEfetivo,
+} from '@/features/solicitacao/dominio';
+import {
+  cancelarSolicitacao,
+  excluirSolicitacao,
+  observarSolicitacao,
+} from '@/features/solicitacao/serviceSolicitacao';
+import type { Periodo, Solicitacao, StatusEfetivo } from '@/types';
 
-const rotuloStatus: Record<StatusSolicitacao, string> = {
+const rotuloStatus: Record<StatusEfetivo, string> = {
   AGUARDANDO: 'Aguardando resposta',
   ACEITA: 'Aceita',
   RECUSADA: 'Recusada',
+  CANCELADA: 'Cancelada',
   EXPIRADA: 'Expirada',
 };
 
-const tomStatus: Record<StatusSolicitacao, TomBadge> = {
+const tomStatus: Record<StatusEfetivo, TomBadge> = {
   AGUARDANDO: 'aguardando',
   ACEITA: 'sucesso',
   RECUSADA: 'erro',
+  CANCELADA: 'neutro',
   EXPIRADA: 'neutro',
 };
 
@@ -39,26 +53,68 @@ const rotuloPeriodo: Record<Periodo, string> = {
   NOITE: 'à noite',
 };
 
+type Resultado = { chave: string; solicitacao: Solicitacao | null; erro: boolean };
+
 export default function DetalheSolicitacao() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const margens = useSafeAreaInsets();
 
-  const [solicitacao, setSolicitacao] = useState<Solicitacao | null>(null);
-  const [carregando, setCarregando] = useState(true);
+  // Reavalia a expiração (RN-06) enquanto a tela está aberta.
+  const [agora, setAgora] = useState(() => new Date());
 
   useEffect(() => {
-    let ativo = true;
+    const relogio = setInterval(() => setAgora(new Date()), 60_000);
+    return () => clearInterval(relogio);
+  }, []);
 
-    buscarSolicitacao(id).then((resultado) => {
-      if (!ativo) return;
-      setSolicitacao(resultado ?? null);
-      setCarregando(false);
-    });
+  const [tentativa, setTentativa] = useState(0);
+  const [resultado, setResultado] = useState<Resultado | null>(null);
+  const [confirmandoExclusao, setConfirmandoExclusao] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+  const [falhaNaAcao, setFalhaNaAcao] = useState<string | null>(null);
 
-    return () => {
-      ativo = false;
-    };
-  }, [id]);
+  const chave = `${id}#${tentativa}`;
+  const pronto = resultado !== null && resultado.chave === chave;
+  const solicitacao = pronto ? resultado.solicitacao : null;
+
+  useEffect(
+    () =>
+      observarSolicitacao(
+        id,
+        (atual) => {
+          setAgora(new Date());
+          setResultado({ chave, solicitacao: atual, erro: false });
+        },
+        () => setResultado({ chave, solicitacao: null, erro: true }),
+      ),
+    [id, chave],
+  );
+
+  const cancelar = async (atual: Solicitacao) => {
+    setOcupado(true);
+    setFalhaNaAcao(null);
+
+    try {
+      await cancelarSolicitacao(atual);
+    } catch {
+      setFalhaNaAcao('Não foi possível cancelar. Tente de novo.');
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  const excluir = async (atual: Solicitacao) => {
+    setOcupado(true);
+    setFalhaNaAcao(null);
+
+    try {
+      await excluirSolicitacao(atual);
+      router.replace('/solicitacoes');
+    } catch {
+      setFalhaNaAcao('Não foi possível excluir. Tente de novo.');
+      setOcupado(false);
+    }
+  };
 
   const abrirWhatsApp = (telefone: string) => {
     const numero = telefone.replace(/\D/g, '');
@@ -78,10 +134,17 @@ export default function DetalheSolicitacao() {
         <Text style={estilos.tituloTela}>Solicitação</Text>
       </View>
 
-      {carregando ? (
+      {!pronto ? (
         <View style={estilos.centralizado}>
           <ActivityIndicator size="large" color={cor.petroleo} />
         </View>
+      ) : resultado.erro ? (
+        <EstadoVazio
+          icone="cloud-offline-outline"
+          titulo="Não foi possível carregar a solicitação"
+          descricao="Verifique sua conexão e tente de novo."
+          acao={{ rotulo: 'Tentar novamente', onPress: () => setTentativa((valor) => valor + 1) }}
+        />
       ) : !solicitacao ? (
         <EstadoVazio
           icone="document-text-outline"
@@ -93,7 +156,7 @@ export default function DetalheSolicitacao() {
         <ScrollView contentContainerStyle={estilos.conteudo} showsVerticalScrollIndicator={false}>
           <View style={estilos.resumo}>
             <View style={estilos.avatar}>
-              <Text style={estilos.iniciais}>{solicitacao.profissionalIniciais}</Text>
+              <Text style={estilos.iniciais}>{iniciais(solicitacao.profissionalNome)}</Text>
             </View>
 
             <View style={estilos.identificacao}>
@@ -103,8 +166,8 @@ export default function DetalheSolicitacao() {
           </View>
 
           <Badge
-            rotulo={rotuloStatus[solicitacao.status]}
-            tom={tomStatus[solicitacao.status]}
+            rotulo={rotuloStatus[statusEfetivo(solicitacao, agora)]}
+            tom={tomStatus[statusEfetivo(solicitacao, agora)]}
           />
 
           <View style={estilos.cartao}>
@@ -112,89 +175,90 @@ export default function DetalheSolicitacao() {
             <Text style={estilos.descricao}>{solicitacao.descricao}</Text>
           </View>
 
-          {solicitacao.status === 'ACEITA' ? (
-            <>
-              <View style={estilos.cartao}>
-                <Text style={estilos.secao}>Data confirmada</Text>
-                <Text style={estilos.valor}>{solicitacao.dataConfirmada}</Text>
-              </View>
+          <View style={estilos.cartao}>
+            <Text style={estilos.secao}>Data preferida</Text>
+            <Text style={estilos.valor}>
+              {solicitacao.dataPreferida}, {rotuloPeriodo[solicitacao.periodo]}
+            </Text>
+            <Text style={estilos.apoio}>Enviada em {formatarData(solicitacao.criadaEm)}.</Text>
+          </View>
 
-              <View style={estilos.cartao}>
-                <Text style={estilos.secao}>Contato</Text>
-                <Text style={estilos.valor}>{solicitacao.telefoneContato}</Text>
-                <Text style={estilos.apoio}>
-                  O contato foi liberado para os dois lados depois do aceite.
-                </Text>
-
-                {solicitacao.telefoneContato ? (
-                  <View style={estilos.acao}>
-                    <Botao
-                      titulo="Abrir no WhatsApp"
-                      onPress={() => abrirWhatsApp(solicitacao.telefoneContato as string)}
-                    />
-                  </View>
-                ) : null}
-              </View>
-            </>
-          ) : (
+          {contatoVisivel(solicitacao) && solicitacao.contatoProfissional ? (
             <View style={estilos.cartao}>
-              <Text style={estilos.secao}>Data preferida</Text>
-              <Text style={estilos.valor}>
-                {solicitacao.dataPreferida}, {rotuloPeriodo[solicitacao.periodo]}
-              </Text>
+              <Text style={estilos.secao}>Contato</Text>
+              <Text style={estilos.valor}>{solicitacao.contatoProfissional}</Text>
               <Text style={estilos.apoio}>
-                O profissional confirma a data ao aceitar a solicitação.
+                O contato foi liberado para os dois lados depois do aceite.
               </Text>
+              <View style={estilos.acao}>
+                <Botao
+                  titulo="Abrir no WhatsApp"
+                  onPress={() => abrirWhatsApp(solicitacao.contatoProfissional as string)}
+                />
+              </View>
             </View>
-          )}
-
-          {solicitacao.status === 'AGUARDANDO' ? (
-            <>
-              <View style={estilos.cartao}>
-                <Text style={estilos.secao}>Enviada em</Text>
-                <Text style={estilos.valor}>{solicitacao.criadaEm}</Text>
-                <Text style={estilos.apoio}>
-                  Sem resposta, a solicitação expira sozinha e você pode enviá-la a outro
-                  profissional.
-                </Text>
-              </View>
-
-              <Botao
-                titulo="Cancelar solicitação"
-                variante="secundario"
-                onPress={() => router.back()}
-              />
-            </>
           ) : null}
 
-          {solicitacao.status === 'RECUSADA' ? (
-            <>
-              {solicitacao.motivoRecusa ? (
-                <View style={estilos.cartao}>
-                  <Text style={estilos.secao}>Motivo</Text>
-                  <Text style={estilos.valor}>{solicitacao.motivoRecusa}</Text>
-                </View>
-              ) : null}
-
-              <Botao titulo="Buscar outros profissionais" onPress={() => router.replace('/')} />
-            </>
+          {statusEfetivo(solicitacao, agora) === 'AGUARDANDO' ? (
+            <Text style={estilos.apoio}>
+              Sem resposta até {formatarData(solicitacao.expiraEm)}, a solicitação expira sozinha.
+            </Text>
           ) : null}
 
-          {solicitacao.status === 'EXPIRADA' ? (
+          {statusEfetivo(solicitacao, agora) === 'EXPIRADA' ? (
             <>
-              <View style={estilos.cartao}>
-                <Text style={estilos.secao}>O que aconteceu</Text>
-                <Text style={estilos.apoio}>
-                  O profissional não respondeu no prazo, e a solicitação expirou sozinha. Isso
-                  não conta como recusa.
-                </Text>
-              </View>
-
+              <Text style={estilos.apoio}>
+                O profissional não respondeu no prazo. Isso não conta como recusa.
+              </Text>
               <Botao
                 titulo="Enviar novamente"
                 onPress={() => router.push(`/solicitar/${solicitacao.profissionalId}`)}
               />
             </>
+          ) : null}
+
+          {statusEfetivo(solicitacao, agora) === 'RECUSADA' ? (
+            <Botao titulo="Buscar outros profissionais" onPress={() => router.replace('/')} />
+          ) : null}
+
+          {falhaNaAcao ? (
+            <Text style={estilos.falha} accessibilityRole="alert">
+              {falhaNaAcao}
+            </Text>
+          ) : null}
+
+          {podeCancelar(solicitacao, agora) ? (
+            <Botao
+              titulo="Cancelar solicitação"
+              variante="secundario"
+              desabilitado={ocupado}
+              onPress={() => cancelar(solicitacao)}
+            />
+          ) : null}
+
+          {podeExcluir(solicitacao, agora) && !confirmandoExclusao ? (
+            <Botao
+              titulo="Excluir"
+              variante="secundario"
+              onPress={() => setConfirmandoExclusao(true)}
+            />
+          ) : null}
+
+          {podeExcluir(solicitacao, agora) && confirmandoExclusao ? (
+            <View style={estilos.cartao}>
+              <Text style={estilos.valor}>Excluir esta solicitação?</Text>
+              <Text style={estilos.apoio}>Não dá para desfazer.</Text>
+              <Botao
+                titulo="Sim, excluir"
+                desabilitado={ocupado}
+                onPress={() => excluir(solicitacao)}
+              />
+              <Botao
+                titulo="Manter"
+                variante="secundario"
+                onPress={() => setConfirmandoExclusao(false)}
+              />
+            </View>
           ) : null}
         </ScrollView>
       )}
@@ -296,6 +360,10 @@ const estilos = StyleSheet.create({
     ...tipografia.rotulo,
     fontWeight: '400',
     color: cor.cinza,
+  },
+  falha: {
+    ...tipografia.apoio,
+    color: cor.erro,
   },
   acao: {
     marginTop: espaco.x2,

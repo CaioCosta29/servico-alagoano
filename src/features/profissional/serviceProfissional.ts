@@ -1,5 +1,6 @@
 import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
 
+import { iniciais } from '@/features/profissional/dominio';
 import { listarBairros, listarCategorias } from '@/features/catalogo/serviceCatalogo';
 import { db, exigirResposta, registrarErro } from '@/lib/firebase';
 import type { Bairro, Categoria, CriteriosAvaliacao, Profissional } from '@/types';
@@ -22,15 +23,6 @@ type ProfissionalDoc = {
   criterios: CriteriosAvaliacao | null;
   indicacoes: number;
 };
-
-/** Primeira letra do primeiro e do último nome: "Maria das Graças" → "MG". */
-function iniciais(nome: string): string {
-  const partes = nome.trim().split(/\s+/);
-  const primeira = partes[0]?.[0] ?? '';
-  const ultima = partes.length > 1 ? (partes[partes.length - 1][0] ?? '') : '';
-
-  return (primeira + ultima).toUpperCase();
-}
 
 function paraProfissional(
   id: string,

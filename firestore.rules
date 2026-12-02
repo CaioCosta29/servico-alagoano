@@ -4,8 +4,7 @@ rules_version = '2';
  * Único código do app que roda no servidor. O que precisa ser garantido
  * mora aqui; no cliente, qualquer regra pode ser contornada.
  *
- * Tudo que não aparece abaixo é negado por padrão — inclusive as
- * solicitações, que ainda não estão no Firestore.
+ * Tudo que não aparece abaixo é negado por padrão.
  */
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -34,6 +33,36 @@ service cloud.firestore {
     // Cada pessoa lê e escreve só o próprio documento.
     match /usuarios/{uid} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    match /solicitacoes/{id} {
+      // Nasce aguardando e sem contato (RN-03). O prazo é de 48h; a hora
+      // a mais é folga para o relógio do aparelho, que calcula o expiraEm.
+      // criadaEm tem de ser o serverTimestamp: é o que ordena a lista.
+      allow create: if request.auth != null
+        && request.resource.data.clienteId == request.auth.uid
+        && request.resource.data.status == 'AGUARDANDO'
+        && request.resource.data.contatoProfissional == null
+        && request.resource.data.criadaEm == request.time
+        && request.resource.data.expiraEm > request.time
+        && request.resource.data.expiraEm <= request.time + duration.value(49, 'h');
+
+      // O delete fica aberto ao dono em QUALQUER status de propósito: o
+      // "Excluir minha conta" (LGPD) precisa apagar todas as solicitações
+      // da pessoa, inclusive aceitas e aguardando. A restrição de só
+      // excluir canceladas, recusadas e expiradas é da interface
+      // (podeExcluir), não de segurança.
+      allow read, delete: if request.auth != null
+        && resource.data.clienteId == request.auth.uid;
+
+      // O cliente só cancela, e só o que está aguardando: não pode se dar
+      // o aceite nem o contato. Uma expirada continua AGUARDANDO no banco
+      // (a expiração é calculada na leitura), então a regra a aceita.
+      allow update: if request.auth != null
+        && resource.data.clienteId == request.auth.uid
+        && resource.data.status == 'AGUARDANDO'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status == 'CANCELADA';
     }
   }
 }
