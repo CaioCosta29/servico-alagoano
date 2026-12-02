@@ -1,4 +1,5 @@
 import { getApp, getApps, initializeApp } from 'firebase/app';
+import { connectAuthEmulator, getAuth, type Auth } from 'firebase/auth';
 import {
   connectFirestoreEmulator,
   getFirestore,
@@ -24,6 +25,7 @@ import {
  *
  * Para desenvolver contra o emulador do Firestore, em vez do projeto
  * real, defina também EXPO_PUBLIC_FIRESTORE_EMULATOR_HOST=localhost:8080
+ * e, para o Authentication, EXPO_PUBLIC_AUTH_EMULATOR_HOST=localhost:9099
  *
  * As chaves EXPO_PUBLIC_* ficam embutidas no app: a chave de API do
  * Firebase identifica o projeto, não protege nada. Quem protege os
@@ -63,6 +65,20 @@ function criarFirestore(): Firestore {
 
 export const db = criarFirestore();
 
+function criarAuth(): Auth {
+  const novo = getAuth(app);
+  const emulador = process.env.EXPO_PUBLIC_AUTH_EMULATOR_HOST;
+
+  // emulatorConfig já preenchido = recarga a quente, não reconectar.
+  if (emulador && !novo.emulatorConfig) {
+    connectAuthEmulator(novo, `http://${emulador}`, { disableWarnings: true });
+  }
+
+  return novo;
+}
+
+export const auth = criarAuth();
+
 /**
  * Sem conexão, o Firestore não falha: responde com o cache local, que
  * pode estar vazio. Vazio vindo do cache significa "não consegui
@@ -74,6 +90,20 @@ export function exigirResposta(snapshot: QuerySnapshot | DocumentSnapshot): void
   const vazio = 'docs' in snapshot ? snapshot.empty : !snapshot.exists();
 
   if (snapshot.metadata.fromCache && vazio) {
-    throw new Error('Sem resposta do servidor.');
+    throw Object.assign(new Error('Sem resposta do servidor.'), { code: 'sem-resposta' });
   }
+}
+
+/**
+ * Registra o erro técnico no console. A tela mostra só a mensagem
+ * amigável; sem isto o motivo real (permission-denied, unavailable...)
+ * se perde. Registra apenas código e mensagem do erro — nunca dados
+ * de formulário.
+ */
+export function registrarErro(servico: string, erro: unknown): void {
+  const codigo =
+    typeof erro === 'object' && erro !== null && 'code' in erro ? String(erro.code) : 'sem-codigo';
+  const mensagem = erro instanceof Error ? erro.message : String(erro);
+
+  console.error(`[${servico}]`, codigo, mensagem);
 }

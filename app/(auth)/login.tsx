@@ -7,22 +7,24 @@ import { Botao } from '@/design-system/Botao';
 import { CampoTexto } from '@/design-system/CampoTexto';
 import { FundoAutenticacao } from '@/features/autenticacao/FundoAutenticacao';
 import { alvoToque, cor, espaco, raio, tipografia } from '@/design-system/tokens';
-import { useSessao } from '@/features/autenticacao/SessaoContext';
+import { entrar } from '@/features/autenticacao/serviceAutenticacao';
 import { loginSchema, LoginSchema } from '@/features/autenticacao/schema';
 
 export default function Login() {
-  const { entrar } = useSessao();
-
-  const {control, handleSubmit, formState: { isSubmitting }} = useForm<LoginSchema>({
+  const {control, handleSubmit, setError, formState: { isSubmitting, errors }} = useForm<LoginSchema>({
     resolver: zodResolver(loginSchema),
     mode: 'onBlur',
     defaultValues: { email: '', senha: '' },
   });
 
-  const onSubmit = (data: LoginSchema) => {
-    console.log(data);
-    entrar();
-    router.replace('/');
+  // Só navega se o Firebase aceitar; senão fica na tela com o motivo.
+  const onSubmit = async ({ email, senha }: LoginSchema) => {
+    try {
+      await entrar(email, senha);
+      router.replace('/');
+    } catch (erro) {
+      setError('root', { message: (erro as Error).message });
+    }
   };
 
   return (
@@ -51,6 +53,12 @@ export default function Login() {
         secureTextEntry
       />
 
+      {errors.root ? (
+        <Text style={estilos.erro} accessibilityRole="alert">
+          {errors.root.message}
+        </Text>
+      ) : null}
+
       <Botao titulo="Entrar" onPress={handleSubmit(onSubmit)} desabilitado={isSubmitting} />
 
       <View style={estilos.rodape}>
@@ -77,6 +85,10 @@ const link = {
 } as const;
 
 const estilos = StyleSheet.create({
+  erro: {
+    ...tipografia.apoio,
+    color: cor.erro,
+  },
   titulo: {
     ...tipografia.titulo,
     color: cor.grafite,

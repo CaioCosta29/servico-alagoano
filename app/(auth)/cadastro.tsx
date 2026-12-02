@@ -9,14 +9,13 @@ import { Botao } from '@/design-system/Botao';
 import { CampoTexto } from '@/design-system/CampoTexto';
 import { FundoAutenticacao } from '@/features/autenticacao/FundoAutenticacao';
 import { alvoToque, cor, espaco, raio, tipografia } from '@/design-system/tokens';
-import { useSessao } from '@/features/autenticacao/SessaoContext';
+import { cadastrar } from '@/features/autenticacao/serviceAutenticacao';
 import { cadastroSchema, CadastroSchema } from '@/features/autenticacao/schema';
 
 export default function Cadastro() {
-  const { entrar } = useSessao();
   const [concluido, setConcluido] = useState(false);
 
-  const {control, handleSubmit, formState: { isSubmitting }} = useForm<CadastroSchema>({
+  const {control, handleSubmit, setError, formState: { isSubmitting, errors }} = useForm<CadastroSchema>({
     resolver: zodResolver(cadastroSchema),
     mode: 'onBlur',
     defaultValues: { nome: '', email: '', senha: '', confirmarSenha: '' },
@@ -30,17 +29,17 @@ export default function Cadastro() {
     router.replace('/login');
   };
 
-  // Mock: confirma a criação na tela antes de entrar. Trocar pela
-  // chamada à API na AV2.
-  const onSubmit = (data: CadastroSchema) => {
-    console.log(data);
-    setConcluido(true);
+  // A confirmação só aparece depois que o Firebase cria a conta.
+  const onSubmit = async ({ nome, email, senha }: CadastroSchema) => {
+    try {
+      await cadastrar(nome, email, senha);
+      setConcluido(true);
+    } catch (erro) {
+      setError('root', { message: (erro as Error).message });
+    }
   };
 
-  const continuar = () => {
-    entrar();
-    router.replace('/');
-  };
+  const continuar = () => router.replace('/');
 
   if (concluido) {
     return (
@@ -106,6 +105,12 @@ export default function Cadastro() {
         secureTextEntry
       />
 
+      {errors.root ? (
+        <Text style={estilos.erro} accessibilityRole="alert">
+          {errors.root.message}
+        </Text>
+      ) : null}
+
       <Botao titulo="Criar conta" onPress={handleSubmit(onSubmit)} desabilitado={isSubmitting} />
 
       <View style={estilos.rodape}>
@@ -132,6 +137,10 @@ const link = {
 } as const;
 
 const estilos = StyleSheet.create({
+  erro: {
+    ...tipografia.apoio,
+    color: cor.erro,
+  },
   titulo: {
     ...tipografia.titulo,
     color: cor.grafite,

@@ -1,6 +1,6 @@
 import { collection, getDocs } from 'firebase/firestore';
 
-import { db, exigirResposta } from '@/lib/firebase';
+import { db, exigirResposta, registrarErro } from '@/lib/firebase';
 import type { Bairro, Categoria, LocalExecucao } from '@/types';
 
 type CategoriaDoc = { nome: string; icone: string; localExecucao: LocalExecucao };
@@ -17,6 +17,7 @@ function comCache<T>(buscar: () => Promise<T>): () => Promise<T> {
   return () => {
     if (cache === null) {
       cache = buscar().catch((erro) => {
+        registrarErro('serviceCatalogo', erro);
         cache = null;
         throw erro;
       });

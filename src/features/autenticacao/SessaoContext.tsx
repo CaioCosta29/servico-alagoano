@@ -1,37 +1,26 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import { observarUsuario, sair } from '@/features/autenticacao/serviceAutenticacao';
 import type { Usuario } from '@/types';
 
-/**
- * Usuário da sessão mock, o mesmo para qualquer login. Quando o login
- * passar a ser o Firebase Auth, vem do usuarios/{uid}.
- */
-const USUARIO_MOCK: Usuario = {
-  nome: 'Camila Nogueira',
-  email: 'camila.nogueira@exemplo.com',
-  iniciais: 'CN',
-};
-
 type Sessao = {
-  estaLogado: boolean;
-  usuario: Usuario;
-  entrar: () => void;
-  sair: () => void;
+  usuario: Usuario | null;
+  /** True até o Firebase dizer se existe sessão. */
+  carregando: boolean;
+  sair: () => Promise<void>;
 };
 
 const SessaoContext = createContext<Sessao | null>(null);
 
 export function SessaoProvider({ children }: { children: ReactNode }) {
-  const [estaLogado, setEstaLogado] = useState(false);
+  // undefined = ainda não sabemos; null = sem sessão.
+  const [usuario, setUsuario] = useState<Usuario | null | undefined>(undefined);
+
+  useEffect(() => observarUsuario(setUsuario), []);
 
   const valor = useMemo<Sessao>(
-    () => ({
-      estaLogado,
-      usuario: USUARIO_MOCK,
-      entrar: () => setEstaLogado(true),
-      sair: () => setEstaLogado(false),
-    }),
-    [estaLogado],
+    () => ({ usuario: usuario ?? null, carregando: usuario === undefined, sair }),
+    [usuario],
   );
 
   return <SessaoContext.Provider value={valor}>{children}</SessaoContext.Provider>;

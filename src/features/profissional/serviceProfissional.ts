@@ -1,7 +1,7 @@
 import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
 
 import { listarBairros, listarCategorias } from '@/features/catalogo/serviceCatalogo';
-import { db, exigirResposta } from '@/lib/firebase';
+import { db, exigirResposta, registrarErro } from '@/lib/firebase';
 import type { Bairro, Categoria, CriteriosAvaliacao, Profissional } from '@/types';
 
 /**
@@ -78,45 +78,55 @@ export async function buscarProfissionais(
   categoriaSlug: string,
   bairroNome: string,
 ): Promise<Profissional[]> {
-  const consulta = query(
-    collection(db, 'profissionais'),
-    where('categoriaIds', 'array-contains', categoriaSlug),
-  );
+  try {
+    const consulta = query(
+      collection(db, 'profissionais'),
+      where('categoriaIds', 'array-contains', categoriaSlug),
+    );
 
-  const [snapshot, { categoriasPorSlug, bairrosPorSlug }] = await Promise.all([
-    getDocs(consulta),
-    carregarCatalogo(),
-  ]);
+    const [snapshot, { categoriasPorSlug, bairrosPorSlug }] = await Promise.all([
+      getDocs(consulta),
+      carregarCatalogo(),
+    ]);
 
-  exigirResposta(snapshot);
+    exigirResposta(snapshot);
 
-  return snapshot.docs
-    .map((documento) =>
-      paraProfissional(
-        documento.id,
-        documento.data() as ProfissionalDoc,
-        categoriasPorSlug,
-        bairrosPorSlug,
-      ),
-    )
-    .filter((profissional) => profissional.bairrosAtendidos.includes(bairroNome));
+    return snapshot.docs
+      .map((documento) =>
+        paraProfissional(
+          documento.id,
+          documento.data() as ProfissionalDoc,
+          categoriasPorSlug,
+          bairrosPorSlug,
+        ),
+      )
+      .filter((profissional) => profissional.bairrosAtendidos.includes(bairroNome));
+  } catch (erro) {
+    registrarErro('serviceProfissional', erro);
+    throw erro;
+  }
 }
 
 /** RF-17. `undefined` quando o profissional não existe. */
 export async function acharProfissional(id: string): Promise<Profissional | undefined> {
-  const [documento, { categoriasPorSlug, bairrosPorSlug }] = await Promise.all([
-    getDoc(doc(db, 'profissionais', id)),
-    carregarCatalogo(),
-  ]);
+  try {
+    const [documento, { categoriasPorSlug, bairrosPorSlug }] = await Promise.all([
+      getDoc(doc(db, 'profissionais', id)),
+      carregarCatalogo(),
+    ]);
 
-  exigirResposta(documento);
+    exigirResposta(documento);
 
-  if (!documento.exists()) return undefined;
+    if (!documento.exists()) return undefined;
 
-  return paraProfissional(
-    documento.id,
-    documento.data() as ProfissionalDoc,
-    categoriasPorSlug,
-    bairrosPorSlug,
-  );
+    return paraProfissional(
+      documento.id,
+      documento.data() as ProfissionalDoc,
+      categoriasPorSlug,
+      bairrosPorSlug,
+    );
+  } catch (erro) {
+    registrarErro('serviceProfissional', erro);
+    throw erro;
+  }
 }

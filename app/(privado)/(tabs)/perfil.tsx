@@ -13,6 +13,9 @@ export default function Perfil() {
   const conexao = useConexao();
   const margens = useSafeAreaInsets();
 
+  // Ao sair, o usuário some antes de o layout redirecionar.
+  if (!usuario) return null;
+
   const emBreve = (recurso: string) =>
     Alert.alert('Em breve', `${recurso} estará disponível numa próxima versão.`);
 
