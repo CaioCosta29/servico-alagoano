@@ -1,5 +1,6 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getApp, getApps, initializeApp } from 'firebase/app';
-import { connectAuthEmulator, getAuth, type Auth } from 'firebase/auth';
+import * as firebaseAuth from 'firebase/auth';
 import {
   connectFirestoreEmulator,
   getFirestore,
@@ -65,8 +66,28 @@ function criarFirestore(): Firestore {
 
 export const db = criarFirestore();
 
-function criarAuth(): Auth {
-  const novo = getAuth(app);
+const { connectAuthEmulator, getAuth, initializeAuth } = firebaseAuth;
+
+// Só existe no build React Native do pacote. Os tipos publicados não o
+// declaram, e no web ele vem undefined.
+const { getReactNativePersistence } = firebaseAuth as typeof firebaseAuth & {
+  getReactNativePersistence?: (armazenamento: typeof AsyncStorage) => firebaseAuth.Persistence;
+};
+
+/** No celular a sessão é guardada no AsyncStorage; o web já persiste sozinho. */
+function iniciarAuth(): firebaseAuth.Auth {
+  if (!getReactNativePersistence) return getAuth(app);
+
+  try {
+    return initializeAuth(app, { persistence: getReactNativePersistence(AsyncStorage) });
+  } catch {
+    // Recarga a quente: o Auth já foi iniciado.
+    return getAuth(app);
+  }
+}
+
+function criarAuth(): firebaseAuth.Auth {
+  const novo = iniciarAuth();
   const emulador = process.env.EXPO_PUBLIC_AUTH_EMULATOR_HOST;
 
   // emulatorConfig já preenchido = recarga a quente, não reconectar.

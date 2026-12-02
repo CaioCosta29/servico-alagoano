@@ -1,12 +1,14 @@
 import {
   createUserWithEmailAndPassword,
+  deleteUser,
   onIdTokenChanged,
   signInWithEmailAndPassword,
   signOut,
   updateProfile,
 } from 'firebase/auth';
+import { doc, runTransaction, serverTimestamp } from 'firebase/firestore';
 
-import { auth } from '@/lib/firebase';
+import { auth, db } from '@/lib/firebase';
 import type { Usuario } from '@/types';
 
 /** Erros que o uso normal provoca. Qualquer outro código é inesperado. */
@@ -53,14 +55,26 @@ export async function cadastrar(nome: string, email: string, senha: string): Pro
     throw traduzirErro(erro);
   }
 
-  // A conta já existe: falhar aqui não pode virar "cadastro falhou".
   try {
     await updateProfile(conta, { displayName: nome });
-    // Renova o token para o observador receber o nome.
-    await conta.getIdToken(true);
+
+    // Transação em vez de setDoc: sem conexão, o setDoc fica pendente
+    // para sempre; a transação falha, e dá para desfazer a conta.
+    const referencia = doc(db, 'usuarios', conta.uid);
+    await runTransaction(db, async (transacao) => {
+      transacao.set(referencia, { nome, email: conta.email, criadoEm: serverTimestamp() });
+    });
   } catch (erro) {
-    traduzirErro(erro);
+    const traduzido = traduzirErro(erro);
+
+    // Não deixar conta sem documento.
+    await deleteUser(conta).catch(traduzirErro);
+    throw traduzido;
   }
+
+  // Renova o token para o observador receber o nome. A conta já está
+  // completa, então uma falha aqui não desfaz o cadastro.
+  await conta.getIdToken(true).catch(traduzirErro);
 }
 
 export function sair(): Promise<void> {

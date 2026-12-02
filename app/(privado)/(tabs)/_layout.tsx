@@ -27,7 +27,7 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: 'Início',
-          tabBarIcon: ({ color }) => <Ionicons name="home-outline" size={espaco.x6} color={color} />,
+          tabBarIcon: ({ color }) => <Ionicons name="home-outline" size={espaco.x6} color={color as string} />,
         }}
       />
       <Tabs.Screen
@@ -35,7 +35,7 @@ export default function TabsLayout() {
         options={{
           title: 'Solicitações',
           tabBarIcon: ({ color }) => (
-            <Ionicons name="document-text-outline" size={espaco.x6} color={color} />
+            <Ionicons name="document-text-outline" size={espaco.x6} color={color as string} />
           ),
         }}
       />
@@ -44,7 +44,7 @@ export default function TabsLayout() {
         options={{
           title: 'Perfil',
           tabBarIcon: ({ color }) => (
-            <Ionicons name="person-outline" size={espaco.x6} color={color} />
+            <Ionicons name="person-outline" size={espaco.x6} color={color as string} />
           ),
         }}
       />

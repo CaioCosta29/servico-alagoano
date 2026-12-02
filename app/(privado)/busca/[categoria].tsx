@@ -261,7 +261,7 @@ export default function Busca() {
                 {itens.length}
                 {itens.length === 1 ? ' profissional' : ' profissionais'} em {bairro?.nome}
               </Text>
-            ) : null
+            ) : undefined
           }
           ListEmptyComponent={
             <EstadoVazio
