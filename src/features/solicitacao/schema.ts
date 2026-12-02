@@ -5,10 +5,6 @@ export const urgencias = ['SEM_PRESSA', 'ESTA_SEMANA', 'AGORA'] as const;
 
 export const DESCRICAO_MINIMA = 20;
 
-/**
- * A regex garante só o formato: 32/13/2026 e 31/02/2026 passariam.
- * Aqui conferimos que o dia realmente existe no mês e no ano.
- */
 function dataExiste(valor: string): boolean {
   const [dia, mes, ano] = valor.split('/').map(Number);
   const data = new Date(ano, mes - 1, dia);

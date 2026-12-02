@@ -9,6 +9,10 @@ const paleta = {
   cinza: '#5F5E58',
   sucesso: '#2E7D52',
   erro: '#C4462F',
+  petroleoSuave: '#E3EDEB',
+  sucessoSuave: '#E2EFE6',
+  erroSuave: '#F7E4E0',
+  cinzaSuave: '#EBE8E1',
 } as const;
 
 export const cor = {

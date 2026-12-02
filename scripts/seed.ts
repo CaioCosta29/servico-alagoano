@@ -1,17 +1,3 @@
-/**
- * Popula categorias, bairros e profissionais no Firestore a partir de
- * src/mocks/. Rode com: npm run seed
- *
- * Credencial: baixe a chave da conta de serviço no console do Firebase
- * (Configurações do projeto → Contas de serviço → Gerar nova chave) e
- * salve como scripts/serviceAccount.json. O arquivo está no .gitignore:
- * quem tem essa chave escreve no banco sem passar pelo firestore.rules.
- *
- * Para semear o emulador, em vez do projeto real, defina
- * FIRESTORE_EMULATOR_HOST (ex.: localhost:8080) — não precisa de chave.
- *
- * É um upsert por id: rodar de novo reescreve os mesmos documentos.
- */
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -22,7 +8,6 @@ import { bairros } from '../src/mocks/bairros';
 import { categorias } from '../src/mocks/categorias';
 import { profissionais } from '../src/mocks/profissionais';
 
-/** REQUISITOS §8: o seed inicial traz apenas Maceió. */
 const CIDADE = 'Maceió';
 
 const caminhoChave = resolve(__dirname, 'serviceAccount.json');
@@ -86,7 +71,6 @@ async function semear() {
       return slug;
     });
 
-    // Montado campo a campo: não há como o telefone ir junto (RN-03).
     lote.set(db.collection('profissionais').doc(profissional.id), {
       nome: profissional.nome,
       verificado: profissional.verificado,

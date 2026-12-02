@@ -1,15 +1,16 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { zodResolver } from '@hookform/resolvers/zod';
+import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Botao } from '@/design-system/Botao';
 import { CampoTexto } from '@/design-system/CampoTexto';
 import { Chip } from '@/design-system/Chip';
-import { EstadoVazio } from '@/design-system/EstadoVazio';
+import { EstadoTela } from '@/design-system/EstadoTela';
 import { alvoToque, cor, espaco, raio, tipografia } from '@/design-system/tokens';
 import { useConexao } from '@/features/rede/useConexao';
 import { HORAS_ATE_EXPIRAR } from '@/features/solicitacao/dominio';
@@ -30,7 +31,6 @@ const opcoesPeriodo: { valor: Periodo; rotulo: string }[] = [
   { valor: 'NOITE', rotulo: 'Noite' },
 ];
 
-/** Insere as barras conforme a pessoa digita: 23102026 vira 23/10/2026. */
 function mascaraData(valor: string): string {
   const digitos = valor.replace(/\D/g, '').slice(0, 8);
 
@@ -63,11 +63,6 @@ type Resultado = {
   erro: boolean;
 };
 
-/**
- * Carrega o profissional e só então monta o formulário: o useForm
- * precisa do defaultValues já na criação, e a categoria inicial
- * depende de quem foi carregado.
- */
 export default function NovaSolicitacao() {
   const { id } = useLocalSearchParams<{ id: string }>();
 
@@ -97,9 +92,7 @@ export default function NovaSolicitacao() {
     return (
       <View style={estilos.tela}>
         <CabecalhoTela titulo="Nova solicitação" />
-        <View style={estilos.centralizado}>
-          <ActivityIndicator size="large" color={cor.petroleo} />
-        </View>
+        <EstadoTela tipo="carregando" titulo="Carregando o profissional…" />
       </View>
     );
   }
@@ -108,8 +101,8 @@ export default function NovaSolicitacao() {
     return (
       <View style={estilos.tela}>
         <CabecalhoTela titulo="Nova solicitação" />
-        <EstadoVazio
-          icone="cloud-offline-outline"
+        <EstadoTela
+          tipo="erro"
           titulo="Não foi possível carregar o profissional"
           descricao="Verifique sua conexão e tente de novo."
           acao={{ rotulo: 'Tentar novamente', onPress: () => setTentativa((valor) => valor + 1) }}
@@ -122,7 +115,7 @@ export default function NovaSolicitacao() {
     return (
       <View style={estilos.tela}>
         <CabecalhoTela titulo="Nova solicitação" />
-        <EstadoVazio
+        <EstadoTela
           icone="person-outline"
           titulo="Profissional não encontrado"
           descricao="Esse perfil não existe mais ou o link está errado."
@@ -159,6 +152,7 @@ function FormularioSolicitacao({ profissional }: { profissional: Profissional })
   const onSubmit = async (dados: SolicitacaoSchema) => {
     try {
       await criarSolicitacao(profissional, dados);
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
       setEnviada(true);
     } catch {
       setError('root', { message: 'Não foi possível enviar. Tente de novo.' });
@@ -355,11 +349,6 @@ const estilos = StyleSheet.create({
     ...tipografia.subtitulo,
     fontWeight: '700',
     color: cor.grafite,
-  },
-  centralizado: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   conteudo: {
     gap: espaco.x4,

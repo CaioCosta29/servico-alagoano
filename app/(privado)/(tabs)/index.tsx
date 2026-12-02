@@ -1,11 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { EstadoVazio } from '@/design-system/EstadoVazio';
+import { Esqueleto } from '@/design-system/Esqueleto';
+import { EstadoTela } from '@/design-system/EstadoTela';
 import { alvoToque, cor, espaco, raio, tipografia } from '@/design-system/tokens';
+import { useSessao } from '@/features/autenticacao/SessaoContext';
 import { listarCategorias } from '@/features/catalogo/serviceCatalogo';
 import type { Categoria } from '@/types';
 
@@ -13,6 +15,8 @@ type Resultado = { tentativa: number; categorias: Categoria[]; erro: boolean };
 
 export default function Inicio() {
   const margens = useSafeAreaInsets();
+  const { usuario } = useSessao();
+  const primeiroNome = usuario?.nome.split(' ')[0] ?? '';
 
   const [tentativa, setTentativa] = useState(0);
   const [resultado, setResultado] = useState<Resultado | null>(null);
@@ -33,8 +37,6 @@ export default function Inicio() {
     };
   }, [tentativa]);
 
-  // Carregando é derivado: vale enquanto o resultado em mãos não for o
-  // da tentativa atual. Evita setState síncrono dentro do efeito.
   const pronto = resultado !== null && resultado.tentativa === tentativa;
   const erro = pronto && resultado.erro;
   const categorias = pronto ? resultado.categorias : [];
@@ -43,7 +45,7 @@ export default function Inicio() {
     <View style={estilos.tela}>
       <View style={[estilos.cabecalho, { paddingTop: margens.top + espaco.x4 }]}>
         <View style={estilos.saudacao}>
-          <Text style={estilos.boasVindas}>Boa tarde, Caio</Text>
+          <Text style={estilos.boasVindas}>Olá, {primeiroNome}</Text>
           <Text style={estilos.pergunta}>Qual serviço você precisa?</Text>
         </View>
 
@@ -56,13 +58,10 @@ export default function Inicio() {
       </View>
 
       {!pronto ? (
-        <View style={estilos.centralizado}>
-          <ActivityIndicator size="large" color={cor.petroleo} />
-          <Text style={estilos.textoApoio}>Carregando categorias…</Text>
-        </View>
+        <Esqueleto formato="grade" rotulo="Carregando categorias" />
       ) : erro ? (
-        <EstadoVazio
-          icone="cloud-offline-outline"
+        <EstadoTela
+          tipo="erro"
           titulo="Não foi possível carregar as categorias"
           descricao="Verifique sua conexão e tente de novo."
           acao={{ rotulo: 'Tentar novamente', onPress: () => setTentativa((valor) => valor + 1) }}
@@ -77,7 +76,7 @@ export default function Inicio() {
           contentContainerStyle={estilos.conteudo}
           ListHeaderComponent={<Text style={estilos.secao}>Categorias</Text>}
           ListEmptyComponent={
-            <EstadoVazio
+            <EstadoTela
               icone="grid-outline"
               titulo="Nenhuma categoria disponível"
               descricao="Ainda não há categorias cadastradas. Volte daqui a pouco."
@@ -90,11 +89,13 @@ export default function Inicio() {
               onPress={() => router.push(`/busca/${categoria.slug}`)}
               accessibilityRole="button"
               accessibilityLabel={categoria.nome}>
-              <Ionicons
-                name={categoria.icone as keyof typeof Ionicons.glyphMap}
-                size={espaco.x6}
-                color={cor.petroleo}
-              />
+              <View style={estilos.molduraIcone}>
+                <Ionicons
+                  name={categoria.icone as keyof typeof Ionicons.glyphMap}
+                  size={espaco.x6}
+                  color={cor.areia}
+                />
+              </View>
               <Text style={estilos.nomeCategoria}>{categoria.nome}</Text>
             </Pressable>
           )}
@@ -124,8 +125,8 @@ const cartao = {
   padding: espaco.x4,
   backgroundColor: cor.painel,
   borderWidth: 1,
-  borderColor: cor.bordaCampo,
-  borderRadius: raio.cartao,
+  borderColor: cor.petroleo,
+  borderRadius: raio.grande,
 } as const;
 
 const estilos = StyleSheet.create({
@@ -159,16 +160,6 @@ const estilos = StyleSheet.create({
     ...tipografia.corpo,
     color: cor.cinza,
   },
-  centralizado: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: espaco.x3,
-  },
-  textoApoio: {
-    ...tipografia.corpo,
-    color: cor.cinza,
-  },
   conteudo: {
     flexGrow: 1,
     paddingHorizontal: espaco.x5,
@@ -191,7 +182,15 @@ const estilos = StyleSheet.create({
   cartao,
   cartaoPressionado: {
     ...cartao,
-    borderColor: cor.petroleo,
+    backgroundColor: cor.petroleoSuave,
+  },
+  molduraIcone: {
+    width: espaco.x12,
+    height: espaco.x12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: raio.pilula,
+    backgroundColor: cor.petroleo,
   },
   nomeCategoria: {
     ...tipografia.corpo,

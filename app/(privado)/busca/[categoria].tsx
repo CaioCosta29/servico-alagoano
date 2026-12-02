@@ -2,12 +2,12 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Location from 'expo-location';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Botao } from '@/design-system/Botao';
 import { Chip } from '@/design-system/Chip';
-import { EstadoVazio } from '@/design-system/EstadoVazio';
+import { Esqueleto } from '@/design-system/Esqueleto';
+import { EstadoTela } from '@/design-system/EstadoTela';
 import { alvoToque, cor, espaco, raio, tipografia } from '@/design-system/tokens';
 import { acharCategoria, listarBairros } from '@/features/catalogo/serviceCatalogo';
 import { ProfissionalCard } from '@/features/profissional/ProfissionalCard';
@@ -33,7 +33,6 @@ type Resultado = {
   erro: string | null;
 };
 
-/** Tira acento e caixa para casar "Pajucara" com "Pajuçara". */
 function normalizar(texto: string): string {
   return texto
     .normalize('NFD')
@@ -42,7 +41,6 @@ function normalizar(texto: string): string {
     .trim();
 }
 
-/** Bairro de partida da busca. Os chips vêm do Firestore, em ordem alfabética. */
 const BAIRRO_PADRAO = 'ponta-verde';
 const URGENCIA_PADRAO: NivelUrgencia = 'ESTA_SEMANA';
 
@@ -57,8 +55,6 @@ export default function Busca() {
   const [catalogo, setCatalogo] = useState<Catalogo | null>(null);
   const [resultado, setResultado] = useState<Resultado | null>(null);
 
-  // Carregando é derivado: vale enquanto o que está em mãos não for o da
-  // consulta atual. Evita setState síncrono dentro do efeito.
   const chaveCatalogo = `${slug}#${tentativa}`;
   const catalogoPronto = catalogo !== null && catalogo.chave === chaveCatalogo;
   const bairros = catalogoPronto ? catalogo.bairros : [];
@@ -131,8 +127,6 @@ export default function Busca() {
   const [localizando, setLocalizando] = useState(false);
   const [avisoLocal, setAvisoLocal] = useState<string | null>(null);
 
-  // RN-08 e RNF-06: a posição lida é sempre a de quem busca, nunca a
-  // de um profissional. Serve só para pré-selecionar o chip de bairro.
   const usarMinhaLocalizacao = async () => {
     setLocalizando(true);
     setAvisoLocal(null);
@@ -236,19 +230,14 @@ export default function Busca() {
       </View>
 
       {carregando ? (
-        <View style={estilos.centralizado}>
-          <ActivityIndicator size="large" color={cor.petroleo} />
-          <Text style={estilos.textoApoio}>Procurando profissionais…</Text>
-        </View>
+        <Esqueleto formato="lista" rotulo="Procurando profissionais" />
       ) : erro ? (
-        <View style={estilos.centralizado}>
-          <Ionicons name="cloud-offline-outline" size={espaco.x8} color={cor.erro} />
-          <Text style={estilos.tituloErro}>{erro}</Text>
-          <Text style={estilos.textoApoio}>Verifique sua conexão e tente de novo.</Text>
-          <View style={estilos.acaoErro}>
-            <Botao titulo="Tentar novamente" onPress={tentarNovamente} />
-          </View>
-        </View>
+        <EstadoTela
+          tipo="erro"
+          titulo={erro}
+          descricao="Verifique sua conexão e tente de novo."
+          acao={{ rotulo: 'Tentar novamente', onPress: tentarNovamente }}
+        />
       ) : (
         <FlatList
           data={itens}
@@ -264,7 +253,7 @@ export default function Busca() {
             ) : undefined
           }
           ListEmptyComponent={
-            <EstadoVazio
+            <EstadoTela
               icone="search-outline"
               titulo="Nenhum profissional nesta combinação de filtros"
               descricao="Tente outro bairro ou outro nível de urgência."
@@ -355,27 +344,6 @@ const estilos = StyleSheet.create({
     ...tipografia.apoio,
     color: cor.cinza,
     paddingHorizontal: espaco.x4,
-  },
-  centralizado: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: espaco.x3,
-    paddingHorizontal: espaco.x6,
-  },
-  textoApoio: {
-    ...tipografia.corpo,
-    color: cor.cinza,
-    textAlign: 'center',
-  },
-  tituloErro: {
-    ...tipografia.destaque,
-    color: cor.grafite,
-    textAlign: 'center',
-  },
-  acaoErro: {
-    width: '100%',
-    maxWidth: 320,
   },
   lista: {
     flexGrow: 1,

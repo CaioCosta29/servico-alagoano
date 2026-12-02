@@ -1,16 +1,8 @@
-/**
- * Fonte do `npm run seed`, no formato antigo do app. Nenhum arquivo em
- * app/ ou src/features/ importa daqui; o app lê do Firestore.
- *
- * Sem telefone de propósito: contato só é liberado depois do aceite
- * (RN-03), então não existe em profissionais.
- */
 export type ProfissionalMock = {
   id: string;
   nome: string;
   verificado: boolean;
   categorias: { slug: string; nome: string; precoBase: number; descricao: string }[];
-  /** Nomes de bairro; o seed converte para slug. */
   bairrosAtendidos: string[];
   avaliacao?: {
     media: number;

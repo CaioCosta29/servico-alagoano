@@ -7,9 +7,7 @@ type CampoTextoProps<T extends FieldValues> = TextInputProps & {
   control: Control<T>;
   name: Path<T>;
   rotulo: string;
-  /** Campo de texto longo: altura maior e cursor começando no topo. */
   multilinha?: boolean;
-  /** Máscara: recebe o texto digitado e devolve o que fica no campo. */
   formatar?: (valor: string) => string;
 };
 

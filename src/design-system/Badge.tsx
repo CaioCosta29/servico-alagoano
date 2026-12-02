@@ -1,36 +1,32 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { cor, espaco, raio, tipografia } from '@/design-system/tokens';
 
-export type TomBadge = 'aguardando' | 'sucesso' | 'erro' | 'neutro';
+export type TomBadge = 'aguardando' | 'aceita' | 'recusada' | 'cancelada' | 'expirada';
 
 type Props = {
   rotulo: string;
   tom: TomBadge;
 };
 
-/**
- * Fundo areia e texto grafite em todos os tons — 15,3:1.
- * O status é indicado pela borda e pelo ponto, nunca só pela cor:
- * o rótulo em texto carrega o mesmo significado (WCAG 1.4.1).
- *
- * Não usamos a cor do status como preenchimento porque `cor.erro`
- * com texto claro por cima dá 4,41:1 e reprova no RNF-05.
- */
 export function Badge({ rotulo, tom }: Props) {
+  const { fundo, icone } = aparencia[tom];
+
   return (
-    <View style={[estilos.badge, { borderColor: corDoTom[tom] }]}>
-      <View style={[estilos.ponto, { backgroundColor: corDoTom[tom] }]} />
+    <View style={[estilos.badge, { backgroundColor: fundo }]}>
+      <Ionicons name={icone} size={espaco.x4} color={cor.grafite} />
       <Text style={estilos.texto}>{rotulo}</Text>
     </View>
   );
 }
 
-const corDoTom: Record<TomBadge, string> = {
-  aguardando: cor.ambar,
-  sucesso: cor.sucesso,
-  erro: cor.erro,
-  neutro: cor.cinza,
+const aparencia: Record<TomBadge, { fundo: string; icone: keyof typeof Ionicons.glyphMap }> = {
+  aguardando: { fundo: cor.ambar, icone: 'hourglass-outline' },
+  aceita: { fundo: cor.sucessoSuave, icone: 'checkmark-circle-outline' },
+  recusada: { fundo: cor.erroSuave, icone: 'close-circle-outline' },
+  cancelada: { fundo: cor.cinzaSuave, icone: 'ban-outline' },
+  expirada: { fundo: cor.petroleoSuave, icone: 'time-outline' },
 };
 
 const estilos = StyleSheet.create({
@@ -41,13 +37,6 @@ const estilos = StyleSheet.create({
     gap: espaco.x2,
     paddingVertical: espaco.x1,
     paddingHorizontal: espaco.x3,
-    backgroundColor: cor.areia,
-    borderWidth: 1,
-    borderRadius: raio.pilula,
-  },
-  ponto: {
-    width: espaco.x2,
-    height: espaco.x2,
     borderRadius: raio.pilula,
   },
   texto: {

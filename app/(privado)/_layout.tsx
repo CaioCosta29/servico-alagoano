@@ -1,17 +1,17 @@
 import { Redirect, Stack } from 'expo-router';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { EstadoTela } from '@/design-system/EstadoTela';
 import { cor } from '@/design-system/tokens';
 import { useSessao } from '@/features/autenticacao/SessaoContext';
 
 export default function PrivateLayout() {
   const { usuario, carregando } = useSessao();
 
-  // Enquanto o Firebase não responde, não dá para saber se há sessão.
   if (carregando) {
     return (
       <View style={estilos.carregando}>
-        <ActivityIndicator size="large" color={cor.petroleo} />
+        <EstadoTela tipo="carregando" titulo="Carregando…" />
       </View>
     );
   }
@@ -26,8 +26,6 @@ export default function PrivateLayout() {
 const estilos = StyleSheet.create({
   carregando: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
     backgroundColor: cor.areia,
   },
 });

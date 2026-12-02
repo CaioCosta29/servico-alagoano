@@ -7,7 +7,6 @@ import { cor, espaco, tipografia } from '@/design-system/tokens';
 import { SessaoProvider } from '@/features/autenticacao/SessaoContext';
 import { useConexao } from '@/features/rede/useConexao';
 
-/** Faixa fixa no topo, acima de qualquer tela. */
 function FaixaOffline() {
   const { conectado } = useConexao();
   const margens = useSafeAreaInsets();

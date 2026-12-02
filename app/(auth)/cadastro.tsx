@@ -29,7 +29,6 @@ export default function Cadastro() {
     router.replace('/login');
   };
 
-  // A confirmação só aparece depois que o Firebase cria a conta.
   const onSubmit = async ({ nome, email, senha }: CadastroSchema) => {
     try {
       await cadastrar(nome, email, senha);

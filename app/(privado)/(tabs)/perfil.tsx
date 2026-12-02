@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Avatar } from '@/design-system/Avatar';
 import { Botao } from '@/design-system/Botao';
 import { CampoTexto } from '@/design-system/CampoTexto';
 import { ItemLista } from '@/design-system/ItemLista';
@@ -88,7 +89,6 @@ export default function Perfil() {
   const conexao = useConexao();
   const margens = useSafeAreaInsets();
 
-  // Ao sair, o usuário some antes de o layout redirecionar.
   if (!usuario) return null;
 
   const emBreve = (recurso: string) =>
@@ -105,9 +105,7 @@ export default function Perfil() {
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets>
       <View style={estilos.cabecalho}>
-        <View style={estilos.avatar}>
-          <Text style={estilos.iniciais}>{usuario.iniciais}</Text>
-        </View>
+        <Avatar texto={usuario.nome.charAt(0).toUpperCase()} tamanho="grande" />
 
         <View style={estilos.identificacao}>
           <Text style={estilos.nome}>{usuario.nome}</Text>
@@ -115,7 +113,7 @@ export default function Perfil() {
         </View>
       </View>
 
-      <View style={estilos.bloco}>
+      <View style={estilos.cartaoSecao}>
         <Text style={estilos.secao}>Minha conta</Text>
 
         <View style={estilos.lista}>
@@ -137,10 +135,10 @@ export default function Perfil() {
         </View>
       </View>
 
-      <View style={estilos.bloco}>
+      <View style={estilos.cartaoSecao}>
         <Text style={estilos.secao}>Trabalhe conosco</Text>
 
-        <View style={estilos.destaque}>
+        <View style={estilos.chamadaProfissional}>
           <Text style={estilos.chamada}>Ofereça seus serviços</Text>
           <Text style={estilos.apoio}>
             Cadastre as categorias que você atende e apareça para quem procura na sua cidade.
@@ -152,22 +150,20 @@ export default function Perfil() {
         </View>
       </View>
 
-      <View style={estilos.bloco}>
+      <View style={estilos.cartaoSecao}>
         <Text style={estilos.secao}>Informações do app</Text>
 
-        <View style={estilos.infoCartao}>
-          <View style={estilos.linhaInfo}>
-            <Text style={estilos.rotuloInfo}>Conexão</Text>
-            <Text style={estilos.valorInfo}>{rotuloConexao(conexao)}</Text>
-          </View>
+        <View style={estilos.linhaInfo}>
+          <Text style={estilos.rotuloInfo}>Conexão</Text>
+          <Text style={estilos.valorInfo}>{rotuloConexao(conexao)}</Text>
         </View>
-      </View>
 
-      <ItemLista
-        rotulo="Termos e privacidade"
-        icone="document-text-outline"
-        onPress={() => router.push('/termos')}
-      />
+        <ItemLista
+          rotulo="Termos e privacidade"
+          icone="document-text-outline"
+          onPress={() => router.push('/termos')}
+        />
+      </View>
 
       <Botao titulo="Sair" variante="secundario" onPress={sair} />
 
@@ -193,20 +189,9 @@ const estilos = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: espaco.x4,
-  },
-  avatar: {
-    width: espaco.x16,
-    height: espaco.x16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: raio.pilula,
-    borderWidth: 1,
-    borderColor: cor.bordaCampo,
-    backgroundColor: cor.painel,
-  },
-  iniciais: {
-    ...tipografia.subtitulo,
-    color: cor.cinza,
+    padding: espaco.x4,
+    backgroundColor: cor.petroleoSuave,
+    borderRadius: raio.grande,
   },
   identificacao: {
     flex: 1,
@@ -221,8 +206,26 @@ const estilos = StyleSheet.create({
     fontWeight: '400',
     color: cor.cinza,
   },
-  bloco: {
+  cartaoSecao: {
     gap: espaco.x3,
+    padding: espaco.x4,
+    backgroundColor: cor.painel,
+    borderWidth: 1,
+    borderColor: cor.cinzaSuave,
+    borderRadius: raio.grande,
+  },
+  chamadaProfissional: {
+    gap: espaco.x2,
+    padding: espaco.x4,
+    backgroundColor: cor.petroleoSuave,
+    borderRadius: raio.cartao,
+  },
+  linhaInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: espaco.x3,
+    paddingHorizontal: espaco.x4,
   },
   secao: {
     ...tipografia.apoio,
@@ -250,19 +253,6 @@ const estilos = StyleSheet.create({
     ...tipografia.rotulo,
     fontWeight: '400',
     color: cor.cinza,
-  },
-  infoCartao: {
-    padding: espaco.x4,
-    backgroundColor: cor.painel,
-    borderWidth: 1,
-    borderColor: cor.bordaCampo,
-    borderRadius: raio.cartao,
-  },
-  linhaInfo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: espaco.x3,
   },
   rotuloInfo: {
     ...tipografia.corpo,

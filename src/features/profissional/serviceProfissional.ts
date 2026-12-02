@@ -5,18 +5,11 @@ import { listarBairros, listarCategorias } from '@/features/catalogo/serviceCata
 import { db, exigirResposta, registrarErro } from '@/lib/firebase';
 import type { Bairro, Categoria, CriteriosAvaliacao, Profissional } from '@/types';
 
-/**
- * Como o profissional está guardado no Firestore. Não tem telefone nem
- * WhatsApp: contato só é liberado depois do aceite (RN-03), e um campo
- * legível por qualquer usuário autenticado não pode guardá-lo.
- */
 type ProfissionalDoc = {
   nome: string;
   verificado: boolean;
-  /** Mesmos slugs de `categorias`, achatados para o array-contains. */
   categoriaIds: string[];
   categorias: { categoriaId: string; preco: number; descricao: string }[];
-  /** Slugs de bairro. */
   bairrosAtendidos: string[];
   mediaAvaliacoes: number | null;
   totalAvaliacoes: number;
@@ -61,11 +54,6 @@ async function carregarCatalogo() {
   };
 }
 
-/**
- * RF-13. A categoria é filtrada no servidor, com array-contains; o
- * bairro, no cliente — o Firestore não combina dois array-contains na
- * mesma consulta.
- */
 export async function buscarProfissionais(
   categoriaSlug: string,
   bairroNome: string,
@@ -99,7 +87,6 @@ export async function buscarProfissionais(
   }
 }
 
-/** RF-17. `undefined` quando o profissional não existe. */
 export async function acharProfissional(id: string): Promise<Profissional | undefined> {
   try {
     const [documento, { categoriasPorSlug, bairrosPorSlug }] = await Promise.all([

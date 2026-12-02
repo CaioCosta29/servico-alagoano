@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Badge, type TomBadge } from '@/design-system/Badge';
-import { EstadoVazio } from '@/design-system/EstadoVazio';
+import { Esqueleto } from '@/design-system/Esqueleto';
+import { EstadoTela } from '@/design-system/EstadoTela';
 import { alvoToque, cor, espaco, raio, tipografia } from '@/design-system/tokens';
 import { formatarData, statusEfetivo } from '@/features/solicitacao/dominio';
 import { observarSolicitacoes } from '@/features/solicitacao/serviceSolicitacao';
@@ -20,10 +21,10 @@ const rotuloStatus: Record<StatusEfetivo, string> = {
 
 const tomStatus: Record<StatusEfetivo, TomBadge> = {
   AGUARDANDO: 'aguardando',
-  ACEITA: 'sucesso',
-  RECUSADA: 'erro',
-  CANCELADA: 'neutro',
-  EXPIRADA: 'neutro',
+  ACEITA: 'aceita',
+  RECUSADA: 'recusada',
+  CANCELADA: 'cancelada',
+  EXPIRADA: 'expirada',
 };
 
 type Resultado = { tentativa: number; itens: Solicitacao[]; erro: boolean };
@@ -31,7 +32,6 @@ type Resultado = { tentativa: number; itens: Solicitacao[]; erro: boolean };
 export default function Solicitacoes() {
   const margens = useSafeAreaInsets();
 
-  // Reavalia a expiração (RN-06) enquanto a tela está aberta.
   const [agora, setAgora] = useState(() => new Date());
 
   useEffect(() => {
@@ -63,13 +63,10 @@ export default function Solicitacoes() {
       </View>
 
       {!pronto ? (
-        <View style={estilos.carregando}>
-          <ActivityIndicator size="large" color={cor.petroleo} />
-          <Text style={estilos.textoCarregando}>Carregando suas solicitações…</Text>
-        </View>
+        <Esqueleto formato="lista" rotulo="Carregando suas solicitações" />
       ) : resultado.erro ? (
-        <EstadoVazio
-          icone="cloud-offline-outline"
+        <EstadoTela
+          tipo="erro"
           titulo="Não foi possível carregar suas solicitações"
           descricao="Verifique sua conexão e tente de novo."
           acao={{ rotulo: 'Tentar novamente', onPress: () => setTentativa((valor) => valor + 1) }}
@@ -81,7 +78,7 @@ export default function Solicitacoes() {
           contentContainerStyle={estilos.lista}
           ItemSeparatorComponent={() => <View style={estilos.separador} />}
           ListEmptyComponent={
-            <EstadoVazio
+            <EstadoTela
               icone="document-text-outline"
               titulo="Você ainda não solicitou nenhum serviço"
               descricao="Quando você enviar um pedido a um profissional, ele aparece aqui."
@@ -138,16 +135,6 @@ const estilos = StyleSheet.create({
     fontWeight: '700',
     color: cor.grafite,
   },
-  carregando: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: espaco.x4,
-  },
-  textoCarregando: {
-    ...tipografia.corpo,
-    color: cor.cinza,
-  },
   lista: {
     flexGrow: 1,
     paddingHorizontal: espaco.x5,
@@ -159,6 +146,7 @@ const estilos = StyleSheet.create({
   item,
   itemPressionado: {
     ...item,
+    backgroundColor: cor.petroleoSuave,
     borderColor: cor.petroleo,
   },
   identificacao: {

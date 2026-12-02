@@ -1,13 +1,11 @@
 import type { Solicitacao, StatusEfetivo } from '@/types';
 
-/** Prazo de resposta antes de a solicitação expirar. */
 export const HORAS_ATE_EXPIRAR = 48;
 
 export function calcularExpiracao(criadaEm: Date): Date {
   return new Date(criadaEm.getTime() + HORAS_ATE_EXPIRAR * 60 * 60 * 1000);
 }
 
-/** RN-06: calculado na leitura, nenhum job. */
 export function statusEfetivo(
   solicitacao: Pick<Solicitacao, 'status' | 'expiraEm'>,
   agora: Date,
@@ -33,7 +31,6 @@ export function podeExcluir(
   return status === 'CANCELADA' || status === 'RECUSADA' || status === 'EXPIRADA';
 }
 
-/** RN-03: contato só depois do aceite. */
 export function contatoVisivel(solicitacao: Pick<Solicitacao, 'status'>): boolean {
   return solicitacao.status === 'ACEITA';
 }

@@ -6,11 +6,6 @@ import type { Bairro, Categoria, LocalExecucao } from '@/types';
 type CategoriaDoc = { nome: string; icone: string; localExecucao: LocalExecucao };
 type BairroDoc = { nome: string; cidade: string };
 
-/**
- * Categorias e bairros mudam raramente e são pedidos a cada busca. A
- * consulta é feita uma vez por sessão. Se falhar, o cache é descartado
- * para o "Tentar novamente" da tela consultar de novo.
- */
 function comCache<T>(buscar: () => Promise<T>): () => Promise<T> {
   let cache: Promise<T> | null = null;
 
@@ -27,7 +22,6 @@ function comCache<T>(buscar: () => Promise<T>): () => Promise<T> {
   };
 }
 
-/** O Firestore devolve por id; a tela quer em ordem alfabética. */
 const emOrdemAlfabetica = (a: { nome: string }, b: { nome: string }) =>
   a.nome.localeCompare(b.nome, 'pt-BR');
 

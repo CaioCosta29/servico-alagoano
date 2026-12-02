@@ -36,7 +36,7 @@ const estilos = StyleSheet.create({
   item,
   itemPressionado: {
     ...item,
-    backgroundColor: cor.areia,
+    backgroundColor: cor.petroleoSuave,
   },
   rotulo: {
     ...tipografia.corpo,

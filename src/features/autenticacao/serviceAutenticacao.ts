@@ -15,7 +15,6 @@ import { excluirTodasDoUsuario } from '@/features/solicitacao/serviceSolicitacao
 import { auth, db } from '@/lib/firebase';
 import type { Usuario } from '@/types';
 
-/** Erros que o uso normal provoca. Qualquer outro código é inesperado. */
 const ERROS_ESPERADOS: Record<string, string> = {
   'auth/invalid-credential': 'E-mail ou senha incorretos.',
   'auth/wrong-password': 'E-mail ou senha incorretos.',
@@ -28,7 +27,6 @@ const ERROS_ESPERADOS: Record<string, string> = {
   'auth/network-request-failed': 'Sem conexão. Verifique a internet e tente de novo.',
 };
 
-/** Registra só o código (nunca e-mail ou senha) e devolve o erro traduzido. */
 function traduzirErro(erro: unknown): Error {
   const codigo = (erro as { code?: string }).code ?? 'sem-codigo';
   const mensagem = ERROS_ESPERADOS[codigo];
@@ -62,8 +60,6 @@ export async function cadastrar(nome: string, email: string, senha: string): Pro
   try {
     await updateProfile(conta, { displayName: nome });
 
-    // Transação em vez de setDoc: sem conexão, o setDoc fica pendente
-    // para sempre; a transação falha, e dá para desfazer a conta.
     const referencia = doc(db, 'usuarios', conta.uid);
     await runTransaction(db, async (transacao) => {
       transacao.set(referencia, {
@@ -77,17 +73,13 @@ export async function cadastrar(nome: string, email: string, senha: string): Pro
   } catch (erro) {
     const traduzido = traduzirErro(erro);
 
-    // Não deixar conta sem documento.
     await deleteUser(conta).catch(traduzirErro);
     throw traduzido;
   }
 
-  // Renova o token para o observador receber o nome. A conta já está
-  // completa, então uma falha aqui não desfaz o cadastro.
   await conta.getIdToken(true).catch(traduzirErro);
 }
 
-/** Na exclusão, os mesmos códigos pedem outras mensagens. */
 function traduzirErroDeExclusao(erro: unknown): Error {
   const codigo = (erro as { code?: string }).code ?? 'sem-codigo';
 
@@ -96,7 +88,6 @@ function traduzirErroDeExclusao(erro: unknown): Error {
     return new Error('Senha incorreta.');
   }
 
-  // 'unavailable' é o Firestore sem conexão.
   if (codigo === 'unavailable' || codigo === 'auth/network-request-failed') {
     console.warn('[serviceAutenticacao]', codigo);
     return new Error('Falha de rede. Verifique a internet e tente de novo.');
@@ -105,10 +96,6 @@ function traduzirErroDeExclusao(erro: unknown): Error {
   return traduzirErro(erro);
 }
 
-/**
- * LGPD art. 18. A conta vai por último: sem ela, as regras não deixariam
- * mais apagar os dados. Se falhar no meio, repetir a exclusão conclui.
- */
 export async function excluirConta(senha: string): Promise<void> {
   const conta = auth.currentUser;
 
@@ -117,7 +104,6 @@ export async function excluirConta(senha: string): Promise<void> {
 
     await reauthenticateWithCredential(conta, EmailAuthProvider.credential(conta.email, senha));
     await excluirTodasDoUsuario(conta.uid);
-    // Transação: sem conexão ela falha, em vez de ficar pendente.
     await runTransaction(db, async (transacao) => {
       transacao.delete(doc(db, 'usuarios', conta.uid));
     });
@@ -138,7 +124,6 @@ function iniciais(nome: string): string {
   return ((partes[0]?.[0] ?? '') + ultima).toUpperCase();
 }
 
-/** Chama `aoMudar` com o usuário atual, ou null sem sessão. */
 export function observarUsuario(aoMudar: (usuario: Usuario | null) => void): () => void {
   return onIdTokenChanged(auth, (conta) => {
     if (!conta) {

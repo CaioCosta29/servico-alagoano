@@ -1,6 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Avatar } from '@/design-system/Avatar';
+import { Estrelas } from '@/design-system/Estrelas';
 import { alvoToque, cor, espaco, raio, tipografia } from '@/design-system/tokens';
 import {
   categoriaDoProfissional,
@@ -9,16 +11,17 @@ import {
 } from '@/features/profissional/dominio';
 import type { Profissional } from '@/types';
 
+const BAIRROS_VISIVEIS = 3;
+
 type Props = {
   profissional: Profissional;
-  /** Categoria em que ele foi encontrado — define preço e rótulo. */
   categoriaSlug: string;
   bairroNome: string;
   onPress?: () => void;
 };
 
 export function ProfissionalCard({ profissional, categoriaSlug, bairroNome, onPress }: Props) {
-  const { nome, iniciais, verificado } = profissional;
+  const { nome, iniciais, verificado, bairrosAtendidos } = profissional;
 
   const categoria = categoriaDoProfissional(profissional, categoriaSlug);
   const reputacao = reputacaoExibida(profissional);
@@ -31,18 +34,16 @@ export function ProfissionalCard({ profissional, categoriaSlug, bairroNome, onPr
       accessibilityRole="button"
       accessibilityLabel={`Ver perfil de ${nome}`}>
       <View style={estilos.topo}>
-        <View style={estilos.avatar}>
-          <Text style={estilos.iniciais}>{iniciais}</Text>
-        </View>
+        <Avatar texto={iniciais} />
 
         <View style={estilos.identificacao}>
           <View style={estilos.linhaNome}>
             <Text style={estilos.nome}>{nome}</Text>
             {verificado ? (
-              <>
-                <Ionicons name="shield-checkmark" size={16} color={cor.sucesso} />
+              <View style={estilos.seloVerificado}>
+                <Ionicons name="shield-checkmark" size={espaco.x4} color={cor.sucesso} />
                 <Text style={estilos.verificado}>Verificado</Text>
-              </>
+              </View>
             ) : null}
           </View>
 
@@ -52,7 +53,7 @@ export function ProfissionalCard({ profissional, categoriaSlug, bairroNome, onPr
 
           {reputacao.tipo === 'media' ? (
             <View style={estilos.linhaNota}>
-              <Ionicons name="star" size={14} color={cor.grafite} />
+              <Estrelas nota={reputacao.media} />
               <Text style={estilos.nota}>{reputacao.media.toFixed(1).replace('.', ',')}</Text>
               <Text style={estilos.totalAvaliacoes}>· {reputacao.total} avaliações</Text>
             </View>
@@ -74,13 +75,27 @@ export function ProfissionalCard({ profissional, categoriaSlug, bairroNome, onPr
         </View>
       ) : null}
 
+      <View style={estilos.bairros}>
+        {bairrosAtendidos.slice(0, BAIRROS_VISIVEIS).map((bairro) => (
+          <View key={bairro} style={estilos.chipBairro}>
+            <Text style={estilos.textoBairro}>{bairro}</Text>
+          </View>
+        ))}
+        {bairrosAtendidos.length > BAIRROS_VISIVEIS ? (
+          <View style={estilos.chipBairro}>
+            <Text style={estilos.textoBairro}>
+              +{bairrosAtendidos.length - BAIRROS_VISIVEIS}
+            </Text>
+          </View>
+        ) : null}
+      </View>
+
       <View style={estilos.divisoria} />
 
       <View style={estilos.rodape}>
-        <View>
-          <Text style={estilos.rotuloPreco}>A partir de</Text>
-          <Text style={estilos.preco}>R$ {categoria?.precoBase ?? 0}</Text>
-        </View>
+        <Text style={estilos.rotuloPreco}>
+          a partir de <Text style={estilos.preco}>R$ {categoria?.precoBase ?? 0}</Text>
+        </Text>
         <Ionicons name="chevron-forward" size={20} color={cor.cinza} />
       </View>
     </Pressable>
@@ -101,26 +116,13 @@ const estilos = StyleSheet.create({
   cartao,
   cartaoPressionado: {
     ...cartao,
+    backgroundColor: cor.petroleoSuave,
     borderColor: cor.petroleo,
   },
   topo: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: espaco.x3,
-  },
-  avatar: {
-    width: espaco.x14,
-    height: espaco.x14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: raio.pilula,
-    borderWidth: 1,
-    borderColor: cor.bordaCampo,
-    backgroundColor: cor.areia,
-  },
-  iniciais: {
-    ...tipografia.destaque,
-    color: cor.cinza,
   },
   identificacao: {
     flex: 1,
@@ -136,10 +138,34 @@ const estilos = StyleSheet.create({
     ...tipografia.destaque,
     color: cor.grafite,
   },
+  seloVerificado: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: espaco.x1,
+    paddingVertical: espaco.x1,
+    paddingHorizontal: espaco.x2,
+    borderRadius: raio.pilula,
+    backgroundColor: cor.sucessoSuave,
+  },
   verificado: {
     ...tipografia.apoio,
     fontWeight: '600',
-    color: cor.sucesso,
+    color: cor.grafite,
+  },
+  bairros: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: espaco.x2,
+  },
+  chipBairro: {
+    paddingVertical: espaco.x1,
+    paddingHorizontal: espaco.x3,
+    borderRadius: raio.pilula,
+    backgroundColor: cor.petroleoSuave,
+  },
+  textoBairro: {
+    ...tipografia.apoio,
+    color: cor.grafite,
   },
   subtitulo: {
     ...tipografia.rotulo,

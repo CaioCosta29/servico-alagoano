@@ -1,20 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Linking,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Avatar } from '@/design-system/Avatar';
 import { Badge, type TomBadge } from '@/design-system/Badge';
 import { Botao } from '@/design-system/Botao';
-import { EstadoVazio } from '@/design-system/EstadoVazio';
+import { EstadoTela } from '@/design-system/EstadoTela';
 import { alvoToque, cor, espaco, raio, tipografia } from '@/design-system/tokens';
 import { iniciais } from '@/features/profissional/dominio';
 import {
@@ -41,10 +34,10 @@ const rotuloStatus: Record<StatusEfetivo, string> = {
 
 const tomStatus: Record<StatusEfetivo, TomBadge> = {
   AGUARDANDO: 'aguardando',
-  ACEITA: 'sucesso',
-  RECUSADA: 'erro',
-  CANCELADA: 'neutro',
-  EXPIRADA: 'neutro',
+  ACEITA: 'aceita',
+  RECUSADA: 'recusada',
+  CANCELADA: 'cancelada',
+  EXPIRADA: 'expirada',
 };
 
 const rotuloPeriodo: Record<Periodo, string> = {
@@ -59,7 +52,6 @@ export default function DetalheSolicitacao() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const margens = useSafeAreaInsets();
 
-  // Reavalia a expiração (RN-06) enquanto a tela está aberta.
   const [agora, setAgora] = useState(() => new Date());
 
   useEffect(() => {
@@ -135,18 +127,16 @@ export default function DetalheSolicitacao() {
       </View>
 
       {!pronto ? (
-        <View style={estilos.centralizado}>
-          <ActivityIndicator size="large" color={cor.petroleo} />
-        </View>
+        <EstadoTela tipo="carregando" titulo="Carregando a solicitação…" />
       ) : resultado.erro ? (
-        <EstadoVazio
-          icone="cloud-offline-outline"
+        <EstadoTela
+          tipo="erro"
           titulo="Não foi possível carregar a solicitação"
           descricao="Verifique sua conexão e tente de novo."
           acao={{ rotulo: 'Tentar novamente', onPress: () => setTentativa((valor) => valor + 1) }}
         />
       ) : !solicitacao ? (
-        <EstadoVazio
+        <EstadoTela
           icone="document-text-outline"
           titulo="Solicitação não encontrada"
           descricao="Ela pode ter sido removida ou o link está errado."
@@ -155,9 +145,7 @@ export default function DetalheSolicitacao() {
       ) : (
         <ScrollView contentContainerStyle={estilos.conteudo} showsVerticalScrollIndicator={false}>
           <View style={estilos.resumo}>
-            <View style={estilos.avatar}>
-              <Text style={estilos.iniciais}>{iniciais(solicitacao.profissionalNome)}</Text>
-            </View>
+            <Avatar texto={iniciais(solicitacao.profissionalNome)} />
 
             <View style={estilos.identificacao}>
               <Text style={estilos.nome}>{solicitacao.profissionalNome}</Text>
@@ -298,11 +286,6 @@ const estilos = StyleSheet.create({
     fontWeight: '700',
     color: cor.grafite,
   },
-  centralizado: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   conteudo: {
     gap: espaco.x4,
     padding: espaco.x5,
@@ -312,18 +295,6 @@ const estilos = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: espaco.x3,
-  },
-  avatar: {
-    width: espaco.x12,
-    height: espaco.x12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: raio.pilula,
-    backgroundColor: cor.petroleo,
-  },
-  iniciais: {
-    ...tipografia.rotulo,
-    color: cor.areia,
   },
   identificacao: {
     flex: 1,

@@ -19,7 +19,6 @@ export default function Login() {
     defaultValues: { email: '', senha: '' },
   });
 
-  // Só navega se o Firebase aceitar; senão fica na tela com o motivo.
   const onSubmit = async ({ email, senha }: LoginSchema) => {
     try {
       await entrar(email, senha);

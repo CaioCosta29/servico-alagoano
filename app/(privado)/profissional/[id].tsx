@@ -1,11 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Avatar } from '@/design-system/Avatar';
 import { Botao } from '@/design-system/Botao';
-import { EstadoVazio } from '@/design-system/EstadoVazio';
+import { Estrelas } from '@/design-system/Estrelas';
+import { EstadoTela } from '@/design-system/EstadoTela';
 import { alvoToque, cor, espaco, raio, tipografia } from '@/design-system/tokens';
 import { CRITERIOS, criterioFraco, reputacaoExibida } from '@/features/profissional/dominio';
 import { acharProfissional } from '@/features/profissional/serviceProfissional';
@@ -24,8 +26,6 @@ export default function PerfilProfissional() {
   const [tentativa, setTentativa] = useState(0);
   const [resultado, setResultado] = useState<Resultado | null>(null);
 
-  // Carregando é derivado: vale enquanto o resultado em mãos não for o
-  // da consulta atual. Evita setState síncrono dentro do efeito.
   const chave = `${id}#${tentativa}`;
   const pronto = resultado !== null && resultado.chave === chave;
   const erro = pronto && resultado.erro;
@@ -56,6 +56,7 @@ export default function PerfilProfissional() {
         accessibilityLabel="Voltar">
         <Ionicons name="chevron-back" size={espaco.x6} color={cor.petroleo} />
       </Pressable>
+      <Text style={estilos.tituloTela}>Perfil do profissional</Text>
     </View>
   );
 
@@ -63,9 +64,7 @@ export default function PerfilProfissional() {
     return (
       <View style={estilos.tela}>
         {cabecalho}
-        <View style={estilos.centralizado}>
-          <ActivityIndicator size="large" color={cor.petroleo} />
-        </View>
+        <EstadoTela tipo="carregando" titulo="Carregando o perfil…" />
       </View>
     );
   }
@@ -74,8 +73,8 @@ export default function PerfilProfissional() {
     return (
       <View style={estilos.tela}>
         {cabecalho}
-        <EstadoVazio
-          icone="cloud-offline-outline"
+        <EstadoTela
+          tipo="erro"
           titulo="Não foi possível carregar o perfil"
           descricao="Verifique sua conexão e tente de novo."
           acao={{ rotulo: 'Tentar novamente', onPress: () => setTentativa((valor) => valor + 1) }}
@@ -88,7 +87,7 @@ export default function PerfilProfissional() {
     return (
       <View style={estilos.tela}>
         {cabecalho}
-        <EstadoVazio
+        <EstadoTela
           icone="person-outline"
           titulo="Profissional não encontrado"
           descricao="Esse perfil não existe mais ou o link está errado."
@@ -108,9 +107,7 @@ export default function PerfilProfissional() {
 
       <ScrollView contentContainerStyle={estilos.conteudo} showsVerticalScrollIndicator={false}>
         <View style={estilos.identificacao}>
-          <View style={estilos.avatar}>
-            <Text style={estilos.iniciais}>{iniciais}</Text>
-          </View>
+          <Avatar texto={iniciais} tamanho="grande" />
 
           <Text style={estilos.nome}>{nome}</Text>
 
@@ -130,16 +127,7 @@ export default function PerfilProfissional() {
               <View style={estilos.linhaNota}>
                 <Text style={estilos.media}>{reputacao.media.toFixed(1).replace('.', ',')}</Text>
 
-                <View style={estilos.estrelas}>
-                  {[1, 2, 3, 4, 5].map((posicao) => (
-                    <Ionicons
-                      key={posicao}
-                      name={posicao <= Math.round(reputacao.media) ? 'star' : 'star-outline'}
-                      size={espaco.x4}
-                      color={cor.grafite}
-                    />
-                  ))}
-                </View>
+                <Estrelas nota={reputacao.media} />
 
                 <Text style={estilos.totalAvaliacoes}>{reputacao.total} avaliações</Text>
               </View>
@@ -239,38 +227,33 @@ const estilos = StyleSheet.create({
     backgroundColor: cor.areia,
   },
   cabecalho: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: espaco.x2,
     paddingHorizontal: espaco.x3,
+    paddingBottom: espaco.x3,
+    borderBottomWidth: 1,
+    borderBottomColor: cor.bordaCampo,
+  },
+  tituloTela: {
+    ...tipografia.subtitulo,
+    flex: 1,
+    color: cor.grafite,
   },
   voltar,
   voltarPressionado: {
     ...voltar,
     backgroundColor: cor.painel,
   },
-  centralizado: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   conteudo: {
     gap: espaco.x6,
     paddingHorizontal: espaco.x5,
+    paddingTop: espaco.x6,
     paddingBottom: espaco.x8,
   },
   identificacao: {
     alignItems: 'center',
     gap: espaco.x2,
-  },
-  avatar: {
-    width: espaco.x20,
-    height: espaco.x20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: raio.pilula,
-    backgroundColor: cor.petroleo,
-  },
-  iniciais: {
-    ...tipografia.titulo,
-    color: cor.areia,
   },
   nome: {
     ...tipografia.subtitulo,
@@ -307,9 +290,6 @@ const estilos = StyleSheet.create({
     ...tipografia.subtitulo,
     fontWeight: '700',
     color: cor.grafite,
-  },
-  estrelas: {
-    flexDirection: 'row',
   },
   totalAvaliacoes: {
     ...tipografia.rotulo,

@@ -28,7 +28,6 @@ import type { Profissional, Solicitacao } from '@/types';
 
 const COLECAO = 'solicitacoes';
 
-/** Quanto esperar o servidor antes de desistir de uma leitura. */
 const ESPERA_MAXIMA_MS = 10_000;
 
 function uidAtual(): string {
@@ -38,7 +37,6 @@ function uidAtual(): string {
   return uid;
 }
 
-/** As categorias só dão o nome de exibição; sem elas, vale o id. */
 async function nomesDeCategoria(): Promise<Map<string, string>> {
   const categorias = await listarCategorias().catch(() => []);
 
@@ -46,7 +44,6 @@ async function nomesDeCategoria(): Promise<Map<string, string>> {
 }
 
 function paraSolicitacao(documento: DocumentSnapshot, nomes: Map<string, string>): Solicitacao {
-  // 'estimate': logo após criar, o serverTimestamp ainda não voltou.
   const dados = documento.data({ serverTimestamps: 'estimate' })!;
   const status = dados.status as Solicitacao['status'];
 
@@ -68,10 +65,6 @@ function paraSolicitacao(documento: DocumentSnapshot, nomes: Map<string, string>
   };
 }
 
-/**
- * Liga um listener ao vivo. Cache vazio significa "ainda não sei", então
- * não é entregue à tela; se o servidor não responder a tempo, é erro.
- */
 function observar<T>(
   assinar: (
     nomes: Map<string, string>,
@@ -118,7 +111,6 @@ function observar<T>(
   };
 }
 
-/** Solicitações do usuário atual, mais recentes primeiro, ao vivo. */
 export function observarSolicitacoes(
   aoMudar: (itens: Solicitacao[]) => void,
   aoFalhar: () => void,
@@ -143,7 +135,6 @@ export function observarSolicitacoes(
   );
 }
 
-/** Uma solicitação, ao vivo. `null` quando não existe ou não é sua. */
 export function observarSolicitacao(
   id: string,
   aoMudar: (solicitacao: Solicitacao | null) => void,
@@ -159,8 +150,6 @@ export function observarSolicitacao(
           entregar(documento.exists() ? paraSolicitacao(documento, nomes) : null);
         },
         (erro) => {
-          // A regra de leitura olha o clienteId do documento: id
-          // inexistente também chega como permission-denied.
           if (erro.code === 'permission-denied') entregar(null);
           else falhar(erro);
         },
@@ -170,7 +159,6 @@ export function observarSolicitacao(
   );
 }
 
-/** RF-18. Nasce AGUARDANDO e sem contato: o firestore.rules exige. */
 export async function criarSolicitacao(
   profissional: Profissional,
   dados: SolicitacaoSchema,
@@ -187,7 +175,6 @@ export async function criarSolicitacao(
       periodo: dados.periodo,
       status: 'AGUARDANDO',
       criadaEm: serverTimestamp(),
-      // O Firestore não soma sobre serverTimestamp: vem do relógio do aparelho.
       expiraEm: Timestamp.fromDate(calcularExpiracao(new Date())),
       contatoProfissional: null,
     });
@@ -223,13 +210,8 @@ export async function excluirSolicitacao(solicitacao: Solicitacao): Promise<void
   }
 }
 
-/** Limite de escritas de uma transação do Firestore. */
 const ESCRITAS_POR_TRANSACAO = 500;
 
-/**
- * Para a exclusão de conta: apaga TODAS, em qualquer status, sem passar
- * por podeExcluir. Lê do servidor, porque o cache pode estar incompleto.
- */
 export async function excluirTodasDoUsuario(uid: string): Promise<void> {
   const { docs } = await getDocsFromServer(
     query(collection(db, COLECAO), where('clienteId', '==', uid)),

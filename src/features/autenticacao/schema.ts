@@ -1,13 +1,8 @@
 import { z } from 'zod';
 
-/** Mudou o texto de app/termos.tsx? Suba a versão e a data. */
 export const VERSAO_TERMOS = '1.0';
 export const DATA_TERMOS = '02/12/2026';
 
-/**
- * Login não valida tamanho de senha: quem julga a senha é o backend.
- * Aqui só garantimos que o campo foi preenchido.
- */
 export const loginSchema = z.object({
   email: z.email({ message: 'E-mail inválido' }),
   senha: z.string().min(1, { message: 'Informe a senha' }),

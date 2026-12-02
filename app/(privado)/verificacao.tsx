@@ -100,7 +100,6 @@ export default function Verificacao() {
     </View>
   );
 
-  // Permissão negada — nunca deixa a tela em branco
   if (bloqueio) {
     const daCamera = bloqueio.origem === 'camera';
 
